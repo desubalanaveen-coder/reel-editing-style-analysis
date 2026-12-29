@@ -174,4 +174,4 @@ else: fr=range(round(float(sys.argv[4])*FPS),round(float(sys.argv[5])*FPS))
 for f in fr:
     p=f"{out}/{f:04d}.jpg"
     if os.path.exists(p) and sys.argv[4]!="list": continue
-    pose(f/FPS+1e-4); R.filepath=p; bpy.ops.render.render(write_still=True)
+    q=f"{out}/_{f:04d}.jpg"; pose(f/FPS+1e-4); R.filepath=q; bpy.ops.render.render(write_still=True); os.replace(q,p)   # rename last, so an interrupted frame is never kept
