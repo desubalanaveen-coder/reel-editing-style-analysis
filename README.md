@@ -3,6 +3,7 @@
 An original animated reel, "Don't Make a Sound", built from an analysis of how two aura-style reels are cut.
 
 - `SCRIPT.md`: shot-by-shot script, post text and next episode ideas
+- `rough_cut_v1.mp4`: first full cut, 720x1280, for review
 - `nox_hero.png`: hero image / cover
 - `soundtrack_38s`, `signature_sting`: original audio (WAV and M4A)
 - `source/`: the Blender scene and the Python that builds everything

@@ -7,8 +7,8 @@ F=lambda n,s:ImageFont.truetype(f"{here}/fonts/{n}.ttf",int(s*k))
 L,Z="lilita-one","rubik-wet-paint"
 NOX,STORM,TOWN,PUFF=(255,201,40),(226,234,255),(255,255,255),(205,214,255)
 # start,end,text,font,size,colour,y(0-1),style
-CAP=[(0,1.95,"DON'T MAKE\nA SOUND.",L,150,STORM,.155,"slam"),
-(2.0,3.95,"When the Storm walks,",L,84,TOWN,.76,"pop"),(4.0,5.95,"everyone goes\nsilent.",L,96,TOWN,.15,"pop"),
+CAP=[(0,1.95,"DON'T MAKE\nA SOUND.",L,150,STORM,.565,"slam"),
+(2.0,3.95,"When the Storm walks,",L,84,TOWN,.76,"pop"),(4.0,5.95,"everyone goes silent.",L,84,TOWN,.125,"pop"),
 (6.45,7.6,"sluuurp",L,150,NOX,.78,"wave"),
 (8,8.48,"WHAT.",Z,250,STORM,.80,"slam"),(9,9.48,"WAS.",Z,250,STORM,.80,"slam"),(10,10.98,"THAT?!",Z,270,STORM,.80,"slam"),
 (13.45,14.95,"Tea.",L,130,NOX,.80,"pop"),
