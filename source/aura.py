@@ -99,7 +99,7 @@ NR=2600; RAIN=scatter("rain",_b,glow("rain_shader",[(0,(.35,.55,1)),(1,(.95,.45,
 def fallen(t): return 9.5*t if t<8 else 76+9.5*(.32*(1-math.exp(-(t-8)/.32)))-.9*max(0,t-8.6) if t<10 else 77.78+9.5*(t-10)
 def rain(t,on=1.):
     v=(fallen(t+.02)-fallen(t))/.02; p=rp.copy(); p[:,2]=(p[:,2]-fallen(t))%9; l=.016+.018*abs(v); s=np.stack([np.full(NR,.0036+.006*(abs(v)<3)),np.full(NR,.0036+.006*(abs(v)<3)),l*(.7+.6*rc)],1)*on*np.where(np.linalg.norm(p-np.array(CP),axis=1)<1.9,0,1)[:,None]; setp(RAIN,p,s,None,rc)
-NS=1500; SPARK=scatter("sparks",_b,glow("spark",[(0,(1,.42,.05)),(1,(.13,.03,1)),(.45,(1,.04,.28))],3.4),NS); q0=rng.random((NS,6))
+NS=1500; SPARK=scatter("sparks",_b,glow("spark",[(0,(1,.42,.05)),(1,(.03,.30,1)),(.5,(1,.62,.20))],3.4),NS); q0=rng.random((NS,6))
 CP=[0,-9,1]
 def clearview(p):
     """no particle may sit between the lens and his face, or right on the lens"""
@@ -115,7 +115,7 @@ def flame_tex(h=512,w=256):
     y,x=np.mgrid[0:h,0:w]; y=y/h; x=x/w*2-1; n=tnoise(512,4,5)[:h,:w]; n2=tnoise(512,9,9)[:h,:w]; xx=x+(n-.5)*1.3*y; wd=.62*(1-y)**.75*(np.clip(y/.10,0,1)**.5); a=np.clip(1-np.abs(xx)/(wd+1e-4),0,1); a=np.clip(a*1.7-(1-n2)*.95*y,0,1)**1.3; return np.stack([a,y,a*a,a],-1)
 def flame_mat():
     m=bpy.data.materials.new("flame"); m.use_nodes=True; t=m.node_tree; t.nodes.clear(); nn,L=t.nodes.new,t.links.new; q=nn("ShaderNodeTexImage"); q.image=image("flame_rgba",flame_tex()); se=nn("ShaderNodeSeparateColor"); L(q.outputs[0],se.inputs[0]); r=nn("ShaderNodeValToRGB"); L(se.outputs[1],r.inputs[0])
-    for k,(p,c) in enumerate(((0,(1,.55,.13)),(1,(.10,.03,.9)),(.38,(1,.09,.30)))): e=r.color_ramp.elements[k] if k<2 else r.color_ramp.elements.new(p); e.position=p; e.color=(*c,1)
+    for k,(p,c) in enumerate(((0,(1,.60,.16)),(1,(.02,.22,1)),(.42,(1,.34,.05)))): e=r.color_ramp.elements[k] if k<2 else r.color_ramp.elements.new(p); e.position=p; e.color=(*c,1)
     e=nn("ShaderNodeEmission"); e.inputs[1].default_value=2.6; L(r.outputs[0],e.inputs[0]); a=nn("ShaderNodeAttribute"); a.attribute_type='INSTANCER'; a.attribute_name="c"; mu=nn("ShaderNodeMath"); mu.operation="MULTIPLY"; L(q.outputs[1],mu.inputs[0]); L(a.outputs["Fac"],mu.inputs[1]); tr=nn("ShaderNodeBsdfTransparent"); mx=nn("ShaderNodeMixShader"); L(mu.outputs[0],mx.inputs[0]); L(tr.outputs[0],mx.inputs[1]); L(e.outputs[0],mx.inputs[2]); o=nn("ShaderNodeOutputMaterial"); L(mx.outputs[0],o.inputs[0]); return m
 me=bpy.data.meshes.new("card"); me.from_pydata([(-.5,0,0),(.5,0,0),(.5,0,1),(-.5,0,1)],[],[(0,1,2,3)]); u_=me.uv_layers.new(name="UV"); u_.data.foreach_set("uv",[0,0,1,0,1,1,0,1]); NF=64; FLAME=scatter("flames",me,flame_mat(),NF); f0=rng.random((NF,5))
 def flames(t,w,cam):

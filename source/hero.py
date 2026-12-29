@@ -1,15 +1,17 @@
-"""Blocky adult Nox plus anime power-up effects, dropped into the street/Storm scene from nox.py"""
-import bpy, math, random, nox as N
+"""Nox, the hero, plus anime power-up effects, dropped into the street/Storm scene from nox.py"""
+import bpy, os, math, random, nox as N
 from mathutils import Vector as Vec, Quaternion as Quat
 S=bpy.context.scene; mat,tube,fin=N.mat,N.tube,N.fin; rnd=random.Random(5)
+STYLE=os.environ.get("HERO_STYLE","A")          # A: royal blue coat, red scarf.  B: white coat, red scarf
+COAT,SHIRT,TROU,BOOT,HAIR,IRIS={"A":((.018,.095,.42),(.78,.80,.84),(.025,.035,.09),(.20,.075,.03),(.16,.060,.020),(.03,.30,.95)),"B":((.80,.81,.84),(.03,.10,.38),(.03,.045,.12),(.20,.075,.03),(.60,.30,.055),(.02,.42,.75))}[STYLE]
 for k in("legs","coat","head","satchel"):
     for o in list(N.G_[k].children): bpy.data.objects.remove(o,do_unlink=True)
 for o in(N.SL_R,N.SL_L,N.POCKET): bpy.data.objects.remove(o,do_unlink=True)
 for o in list(N.G_["cup"].children):          # keep the teacup, lose the toy hand
     if o.data.materials and o.data.materials[0]==N.SK: bpy.data.objects.remove(o,do_unlink=True)
-SK=N.SK; BK=mat("coat_black",(.012,.013,.022),.42,coat=.25); N.bump(BK,40,.12); LN=mat("coat_lining",(.95,.48,.02),.45); SH=mat("shirt",(.045,.05,.075),.75); N.bump(SH,60,.2)
-TR=mat("trouser",(.022,.025,.045),.8); BT=mat("boot",(.03,.018,.012),.35,coat=.5); GD=N.GD; HR=mat("hero_hair",(.012,.011,.022),.35,coat=.3)
-HG=mat("hair_glow",(1,.62,.14),.4); EW=mat("eye_white",(.93,.93,.95),.3); EI=mat("eye_iris",(1,.50,.03),.3,1.2); PB=mat("line",(.01,.008,.012),.5)
+SK=N.SK; BK=mat("coat",COAT,.48,coat=.15); N.bump(BK,40,.12); LN=mat("gold_trim",(.95,.52,.06),.32,metal=.6); SF=mat("scarf",(.62,.018,.025),.7); N.bump(SF,70,.25); SH=mat("shirt",SHIRT,.7); N.bump(SH,60,.2)
+TR=mat("trouser",TROU,.8); BT=mat("boot",BOOT,.42,coat=.4); GD=N.GD; HR=mat("hero_hair",HAIR,.45,coat=.15)
+HG=mat("hair_glow",(1,.62,.14),.4); EW=mat("eye_white",(.93,.93,.95),.3); EI=mat("eye_iris",IRIS,.25,.5); PB=mat("line",(.01,.008,.012),.5)
 def empty(n,p,parent=None):
     e=bpy.data.objects.new(n,None); S.collection.objects.link(e); e.location=p; e.parent=parent; return e
 def box(p,s,m,parent,top=1.,bev=.035,rot=(0,0,0),topy=None):
@@ -53,8 +55,22 @@ loft([(.292,.215,-.05),(.30,.222,.0),(.292,.215,.05)],BT,body,e=2.5); box((0,-.2
 loft([(.315,.245,.0),(.315,.24,.14),(.365,.265,.36),(.455,.300,.58),(.485,.305,.72),(.40,.262,.86),(.22,.20,.95)],BK,body,e=2.5,gap=.95,solid=.03)
 PIPE=[]
 for s in(-1,1):
-    pts=[(s*.135,-.238,.0),(s*.135,-.235,.14),(s*.16,-.262,.36),(s*.20,-.297,.58),(s*.215,-.302,.72),(s*.18,-.262,.86),(s*.11,-.205,.96)]; curve(pts,.020,LN,body,None)
-loft([(.215,.20,.92,.01),(.235,.215,1.02,.03),(.285,.25,1.17,.06)],BK,body,e=2.3,gap=1.7,solid=.028); loft([(.206,.19,.93,.01),(.226,.205,1.02,.03),(.275,.24,1.165,.06)],LN,body,e=2.3,gap=1.75,solid=.004)
+    pts=[(s*.135,-.238,.0),(s*.135,-.235,.14),(s*.16,-.262,.36),(s*.20,-.297,.58),(s*.215,-.302,.72),(s*.195,-.262,.83)]; curve(pts,.020,LN,body,None)
+for z,k in((.0,1.),(.075,.93)): loft([(.15*k,.15*k,.865+z),(.235*k,.225*k,.875+z),(.272*k,.258*k,.925+z),(.235*k,.225*k,.975+z),(.15*k,.15*k,.985+z)],SF,body,e=2.1)
+blob((.17,-.205,.90),(.075,.055,.070),SF,body)
+TAIL=[]
+for q in range(2):
+    me=bpy.data.meshes.new("tail"); me.from_pydata([(0,0,0)]*30,[],[(2*k,2*k+1,2*k+3,2*k+2) for k in range(14)]); o=bpy.data.objects.new("tail",me); S.collection.objects.link(o); o.parent=body; m=o.modifiers.new("t","SOLIDIFY"); m.thickness=.018; m.offset=0; fin(o,SF,1); TAIL.append(o)
+def scarf(t,w):
+    """two tails stream behind his shoulder; more power, more wind"""
+    for q,o in enumerate(TAIL):
+        for k in range(15):
+            u=k/14; a=t*(3.2+4*w)-u*4.2+q*1.3; x=.17+(1.00+.22*q+.30*w)*u+.03*math.sin(a*.8); y=.14+.42*u-.30*(1-u)**6; z=.92-(.16-.50*w+.24*q)*u**1.3+(.05+.07*w)*u*math.sin(a); h=(.070+.075*u)*(1-.55*max(0,u-.8)/.2)
+            o.data.vertices[2*k].co=(x,y,z-h); o.data.vertices[2*k+1].co=(x+.02*math.sin(a),y,z+h)
+        o.data.update()
+# sun crest on the chest
+blob((0,-.272,.60),(.048,.014,.048),LN,body)
+for q in range(8): a=q*math.pi/4; box((.078*math.cos(a),-.268,.60+.078*math.sin(a)),(.034,.012,.016),LN,body,bev=.004,rot=(0,-a,0))
 # coat skirt: real cloth surface, re-posed every frame
 SKN,SKM=44,12; SKIRT=[]
 for m,off,th in((BK,0,.02),(LN,-.014,.004)):
@@ -93,23 +109,20 @@ def face(P,m,lift,s=1):
         x2,z2=P[(k+1)%len(P)]
         for h in range(4): out.append((s*(x+(x2-x)*h/4),z+(z2-z)*h/4))
     me=bpy.data.meshes.new("f"); me.from_pydata([(x,FYx(x,z)-lift,z) for x,z in out],[],[tuple(range(len(out)))]); o=bpy.data.objects.new("f",me); S.collection.objects.link(o); o.parent=head; q=o.modifiers.new("s","SOLIDIFY"); q.thickness=.006; q.offset=0; o.data.materials.append(m); return o
-def lidz(x): return .368+.030*min(1,max(0,(x-.05)/.11))-.10*max(0,x-.17)
+def lidz(x): return .362+.036*math.sin(math.pi*min(1,max(0,(x-.040)/.200)))**.7+.075*max(0,x-.05)
 def oval(cx,cz,rx,ry): return [(cx+rx*math.cos(a),min(cz+ry*math.sin(a),lidz(cx+rx*math.cos(a)))) for a in [2*math.pi*k/22 for k in range(22)]]
 EYE=[];LIDS=[]; GL=mat("eye_glint",(1,1,1),.2,3)
 for s in(-1,1):
-    top=[(x,lidz(x)) for x in(.052,.075,.10,.13,.16,.19,.217)]
-    EYE.append(face(top+[(.206,.352),(.180,.334),(.140,.326),(.100,.330),(.072,.346)],EW,.004,s))
-    EYE.append(face(oval(.136,.362,.036,.042),EI,.009,s)); EYE.append(face(oval(.136,.362,.015,.024),PB,.013,s))
-    face([(.044,.360)]+[(x,z-.003) for x,z in top]+[(.243,.408),(.222,.412),(.19,.418),(.15,.417),(.10,.408),(.060,.388)],PB,.016,s)   # heavy lash, small outer flick
-    face([(.120,.324),(.165,.327),(.203,.349),(.165,.321)],PB,.010,s)
-    face([(.085,.426),(.140,.437),(.200,.434),(.140,.432)],mat("crease",(.30,.13,.08),.6),.004,s)
-    u=.012 if s>0 else 0
-    face([(.040,.436+u),(.046,.458+u),(.110,.482+u),(.170,.496+u),(.245,.480+u),(.170,.478+u),(.110,.463+u)],HR,.014,s)
-    LIDS.append(face([(.050,.375)]+[(x,z+.012) for x,z in top]+[(.215,.350),(.180,.330),(.140,.322),(.100,.326),(.068,.342)],SK,.024,s)); LIDS.append(face([(.060,.350),(.100,.336),(.140,.331),(.180,.338),(.222,.360),(.180,.328),(.140,.319),(.100,.324)],PB,.031,s))
-for s in(-1,1): EYE.append(face([(s*.136+.008,.378),(s*.136+.017,.378),(s*.136+.017,.369),(s*.136+.008,.369)],GL,.019))
+    top=[(x,lidz(x)) for x in(.050,.070,.095,.13,.165,.192,.217)]
+    EYE.append(face(top+[(.210,.348),(.184,.324),(.140,.312),(.097,.317),(.064,.340)],EW,.004,s))
+    EYE.append(face(oval(.136,.362,.045,.050),EI,.009,s)); EYE.append(face(oval(.136,.362,.021,.027),PB,.013,s))
+    face([(.044,.366)]+[(x,z-.003) for x,z in top]+[(.240,.396),(.222,.412),(.192,.424),(.165,.427),(.13,.423),(.095,.411),(.064,.390)],PB,.016,s)
+    face([(.108,.313),(.140,.308),(.182,.318),(.140,.304)],PB,.010,s)
+    face([(.042,.440),(.046,.466),(.110,.492),(.175,.506),(.246,.486),(.175,.482),(.110,.468)],HR,.014,s)
+    LIDS.append(face([(.050,.375)]+[(x,z+.012) for x,z in top]+[(.218,.344),(.187,.318),(.140,.306),(.093,.311),(.058,.336)],SK,.024,s)); LIDS.append(face([(.056,.352),(.095,.334),(.140,.328),(.185,.335),(.224,.356),(.185,.323),(.140,.314),(.095,.321)],PB,.031,s))
+for s in(-1,1): EYE.append(face([(s*.136+.006,.388),(s*.136+.022,.388),(s*.136+.022,.371),(s*.136+.006,.371)],GL,.019))
 blob((0,-.256,.290),(.017,.020,.019),SK,head); blob((0,-.246,.322),(.013,.017,.052),SK,head)
-SMK=curve([(x,FYx(x,z)-.001,z) for x,z in((-.052,.196),(-.01,.191),(.040,.196),(.082,.213))],.0055,PB,head,[.35,1,1,.3])
-SC=mat("scar",(.40,.16,.12),.6); face([(.150,.300),(.158,.302),(.176,.222),(.170,.220)],SC,.003)
+SMK=curve([(x,FYx(x,z)-.001,z) for x,z in((-.080,.214),(-.040,.196),(.0,.190),(.040,.196),(.080,.214))],.0065,PB,head,[.35,1,1,1,.35])
 TALK=blob((.012,-.232,.200),(.040,.016,.022),PB,head)
 # hair: layered strands swept to one side, a few falling over one eye
 SPK=[]; hq=random.Random(9)
@@ -117,12 +130,12 @@ def spike(b,t,r,m=HR,bend=.06):
     b,t=Vec(b),Vec(t); mid=b.lerp(t,.52)+Vec((0,-.03,bend)); o=curve([(0,0,0),tuple(mid-b),tuple(t-b)],r,m,head,[1,.74,.02]); o.location=b; o.scale=(1,1,1); SPK.append((o,b,t)); return o
 blob((0,.035,.615),(.272,.268,.175),HR,head); blob((0,.12,.45),(.272,.20,.25),HR,head)
 FR=[(-.23,-.15,-.30,-.30,.40,.055),(-.18,-.20,-.225,-.345,.375,.055),(-.12,-.23,-.165,-.365,.345,.058),(-.06,-.245,-.085,-.375,.42,.055),(.00,-.245,-.005,-.375,.475,.052),(.06,-.24,.085,-.365,.50,.052),(.12,-.225,.175,-.345,.50,.052),(.18,-.19,.255,-.30,.47,.052),(.23,-.13,.305,-.21,.42,.050)]
-for x,y,tx,ty,tz,r in FR: spike((x,y,.69),(tx,ty,tz),r,bend=.10)
+for x,y,tx,ty,tz,r in FR: spike((x,y,.69),(tx+.05,ty,.545+.035*math.sin(x*23)),r*1.08,bend=.12)
 for s in(-1,1): spike((s*.245,-.06,.60),(s*.285,-.12,.27),.042,bend=.02); spike((s*.25,.06,.58),(s*.33,.08,.30),.05,bend=.03)
-for ring,(z0,y0,n,rad,out,up) in enumerate(((.70,-.10,7,.20,.27,.17),(.735,.02,7,.15,.20,.27),(.74,.14,7,.20,.26,.19))):
+for ring,(z0,y0,n,rad,out,up) in enumerate(((.70,-.10,7,.20,.17,.23),(.735,.02,7,.15,.15,.32),(.74,.14,7,.20,.19,.23))):
     for k in range(n):
         u=-1+2*k/(n-1); q=hq.uniform(-.03,.03); spike((u*rad,y0,z0-.05*u*u),(u*(rad+out)+.07+q,y0+(ring-1)*.13+q,z0+up*(1-.55*u*u)+q),.075,bend=.05)
-STREAK=curve([(0,0,0),(-.035,-.125,.00),(-.075,-.165,-.23)],.036,LN,head,[1,.85,.02]); STREAK.location=(-.045,-.235,.715)
+STREAK=curve([(0,0,0),(-.030,-.115,.02),(-.045,-.150,-.13)],.036,HG,head,[1,.85,.02]); STREAK.location=(-.045,-.235,.715)
 # aura shells: streaks of light scrolling upward
 AURA=[]
 def aura(prof,c1,c2,strength,scale,seed):
@@ -136,7 +149,7 @@ def aura(prof,c1,c2,strength,scale,seed):
     L(rp.outputs[0],cr.inputs[0]); L(cr.outputs[2],em.inputs[0]); L(mu.outputs[0],mx.inputs[0]); L(tr.outputs[0],mx.inputs[1]); L(em.outputs[0],mx.inputs[2]); L(mx.outputs[0],ou.inputs[0])
     N.cut(o,lambda c:c.y<(.12 if seed==1 else .30)); o.data.materials.clear(); o.data.materials.append(m); o.visible_shadow=False; AURA.append((o,mp,mu,seed))
 aura([(.95,0),(1.05,.5),(1.00,1.3),(.85,2.2),(.55,3.2),(.15,4.4)],(1,.20,.01),(1,.55,.08),3.4,2.6,1)
-aura([(1.35,0),(1.45,.6),(1.30,1.6),(1.05,2.8),(.6,4.2),(.1,5.6)],(.25,.03,1),(.75,.12,.9),2.4,1.9,2)
+aura([(1.35,0),(1.45,.6),(1.30,1.6),(1.05,2.8),(.6,4.2),(.1,5.6)],(.02,.22,1),(.20,.65,1),2.0,1.9,2)
 # rubble that lifts off the street
 RB=[]; RM=mat("rubble",(.05,.055,.09),.6)
 for k in range(46):
@@ -166,7 +179,7 @@ def pose(t,power=0.,sip=0.,tilt=0.,turn=0.,blink=0.,dark=0.,eye=0.,hot=0.,lift=N
     for l in EYE: l.hide_render=blink>=.5
     for k,(o,b,tp) in enumerate(SPK): o.rotation_euler=((.30 if tp.z<.7 else .12)*w*(-1 if tp.y<0 else 1)*1.0+.10*w*math.sin(t*17+k),.08*w*math.sin(t*14+k*2),0); o.scale=(1,1,1+.35*w) if tp.z>.7 else (1,1,1-.28*w)
     STREAK.rotation_euler=(-.8*w,0,0)
-    skirt(t,w)
+    skirt(t,w); scarf(t,w)
     shR,elR=ARM["R"]; shL,elL=ARM["L"]
     TALK.hide_render=not talk; SMK.hide_render=talk; TALK.scale=(.034+.010*math.sin(t*9),.016,.010+.020*abs(math.sin(t*11)))
     root.location=(0,y,0); sw=0 if walk is None else math.sin(walk*math.pi)
@@ -179,9 +192,9 @@ def pose(t,power=0.,sip=0.,tilt=0.,turn=0.,blink=0.,dark=0.,eye=0.,hot=0.,lift=N
     bpy.context.view_layer.update(); c=N.G_["cup"]; c.location=body.matrix_world@c0; c.scale=(1.05,)*3; c.rotation_mode='QUATERNION'; c.rotation_quaternion=Quat((1,0,0),-.42*max(0,sip-.55)/.45)@Quat((0,0,1),math.pi+.32)      # handle faces the hand, rim tips toward his mouth
     st=N.G_["steam"]; st.location=c.location+Vec((0,0,.15)); st.scale=(1,1,1+.8*hot); CUPL.location=c.location+Vec((0,-.05,.3)); CUPL.data.energy=(4+26*hot)
     N.TEA.node_tree.nodes["Principled BSDF"].inputs["Emission Strength"].default_value=2.5+22*hot
-    e=EI.node_tree.nodes["Principled BSDF"].inputs; g=max(eye,w); e["Emission Strength"].default_value=1.2+9*g
-    ew=EW.node_tree.nodes["Principled BSDF"].inputs; ew["Emission Color"].default_value=(1,.72,.30,1); ew["Emission Strength"].default_value=3.2*g
+    e=EI.node_tree.nodes["Principled BSDF"].inputs; g=max(eye,w); e["Emission Strength"].default_value=.5+5*g
+    ew=EW.node_tree.nodes["Principled BSDF"].inputs; ew["Emission Color"].default_value=(.55,.80,1,1); ew["Emission Strength"].default_value=.55*g
     for o,mp,mu,sd in AURA: o.hide_render=w<.03; o.scale=(.75+.35*w,)*2+(.40+.95*w,); mp.inputs["Location"].default_value=(sd*3.1,0,-t*(1.6+.6*sd)); mu.inputs[1].default_value=min(1,w*1.25)*(.62 if sd==1 else .45)
     for o,p,h,sp,ph in RB: u=min(1,max(0,(lift if lift is not None else w)*1.5-ph*.5)); o.hide_render=u<=0; o.location=(p.x,p.y,.06+h*u*(1+.08*math.sin(t*4+ph*9))); o.rotation_euler=(sp*u*2+t*sp*.5*u,sp*u,t*sp*.3)
-    PWR.data.energy=70*w; HR.node_tree.nodes["Principled BSDF"].inputs["Emission Color"].default_value=(1,.42,.04,1); h=max(0,min(1,(w-.35)/.5)); hi=HR.node_tree.nodes["Principled BSDF"].inputs; hi["Emission Strength"].default_value=.26*h; hi["Base Color"].default_value=(.012+.95*h,.011+.50*h,.022+.03*h,1); 
+    PWR.data.energy=70*w; HR.node_tree.nodes["Principled BSDF"].inputs["Emission Color"].default_value=(1,.42,.04,1); h=max(0,min(1,(w-.35)/.5)); hi=HR.node_tree.nodes["Principled BSDF"].inputs; hi["Emission Strength"].default_value=.26*h; hi["Base Color"].default_value=(*[a+(b-a)*h for a,b in zip(HAIR,(.96,.55,.07))],1); 
     for o,en in AREA: o.data.energy=en*(1-.93*dark)
