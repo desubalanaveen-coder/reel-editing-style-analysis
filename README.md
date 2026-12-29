@@ -1,1 +1,32 @@
 # reel-editing-style-analysis
+
+An original animated reel, "Don't Make a Sound", built from an analysis of how two aura-style reels are cut.
+
+- `SCRIPT.md`: shot-by-shot script, post text and next episode ideas
+- `nox_hero.png`: hero image / cover
+- `soundtrack_38s`, `signature_sting`: original audio (WAV and M4A)
+- `source/`: the Blender scene and the Python that builds everything
+
+## Rebuild
+
+Needs Python 3.13 and ffmpeg.
+
+```bash
+pip install bpy numpy scipy pillow
+```
+
+```bash
+python source/soundtrack.py .
+```
+
+```bash
+python source/animate.py frames 40 8 0 38
+```
+
+```bash
+python source/post.py frames soundtrack_38s.wav reel.mp4 720
+```
+
+`animate.py` takes: output folder, resolution (% of 1080x1920), samples, start second, end second. It skips frames that already exist, so an interrupted render can be resumed.
+
+Caption fonts are in `source/fonts` with their licences.
