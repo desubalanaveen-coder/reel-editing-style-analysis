@@ -48,7 +48,7 @@ def pose(t):
         camera((.1,-7.4,.35),(0,0,2.75),34,4)
     elif t<23.5:                    # silence: a silhouette and two eyes
         H.pose(t,0,0,dark=1,eye=.75,hot=.7,lift=.25*(1-ramp(t,21.5,23.3)),tilt=.10); storm(t,-.3); camera(mix((0,-4.6,1.55),(0,-3.5,1.85),ease(t,21.5,23.5)),(0,0,mix((2.0,),(2.2,),ease(t,21.5,23.5))[0]),50,3)
-    elif t<25: H.pose(t,.0,.12,hot=.5,blink=1 if 24.7<t<24.85 else 0,turn=-.12); storm(t); camera((-.55,-3.6,1.75),(-.02,-.1,2.17),56,2.6)
+    elif t<25: H.pose(t,.0,.12,hot=.5,blink=1 if 23.5<t<23.6 else 0,turn=-.12,talk=23.70<=t<24.2 or 24.35<=t<25.0); storm(t); camera((-.55,-3.6,1.75),(-.02,-.1,2.17),56,2.6)
     elif t<26: H.pose(t,.12*ramp(t,25.4,26),.55,hot=.5,eye=.5*ramp(t,25.3,26),tilt=.05,lift=.4*ramp(t,25.3,26)); storm(t); camera(mix((-.9,-3.0,1.9),(-.7,-2.5,1.95),ramp(t,25,26)),(-.05,-.2,2.28),60,2.6)
     elif t<27.25:                   # THE DROP
         b=ramp(t,26.1,27.4); H.pose(t,1,.1,hot=.8); H.arcs(t,9); storm(t,.8,b**.75,1); r=1+7*b; ring.hide_render=b>.8; ring.scale=(r,r,.7); camera(mix((0,-7.8,.3),(0,-7.0,.3),b),(0,0,2.75),32,4)

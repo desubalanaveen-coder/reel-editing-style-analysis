@@ -1,12 +1,12 @@
 # Don't Make a Sound: Episode 1 script
 
-38 seconds, vertical 9:16, 120 BPM. All dialogue is on-screen captions.
+38 seconds, vertical 9:16, 120 BPM. Dialogue is spoken and captioned: a narrator, the Storm (deep rumble), Nox (calm, dry, deep) and the tiny cloud (high, shy).
 
 | Time | Picture | Caption | Sound |
 |---|---|---|---|
 | 0–2s | The Storm leans over a frozen town | **DON'T MAKE A SOUND.** | Boom, thunder |
 | 2–4s | Townsfolk clap their hands over their mouths | When the Storm walks, | Heartbeat |
-| 4–6s | Windows go dark. One yellow raincoat hasn't moved | everyone goes silent. | Lights clunk off |
+| 4–6s | Windows go dark. Nox strolls in with his tea | everyone goes silent. | Lights clunk off |
 | 6–8s | Close-up: Nox lifts his cup | *sluuurp* | Silence, then the slurp |
 | 8–11s | The Storm's eyes snap open; the crowd panics | **WHAT. WAS. THAT?!** | Teacup beat hits |
 | 11–13s | Nox's eyes. One slow blink | (none) | Beat cuts out |
