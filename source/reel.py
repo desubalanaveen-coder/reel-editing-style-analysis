@@ -37,7 +37,7 @@ def crowd(t,face=1.,cover=0.,mouth=0.,panic=0.,awe=0.,look=0.,squeeze=1.):
             elif awe: T=rest.lerp(Vec((s*.25,-.27,1.62)),awe)
             H.aim(a,b,(s*.285,0,1.29),T,.27,.30,(s*.8,.35,-1))
 # --- tiny cloud, teapot, second cup
-KP=Vec((.98,-.30,2.28)); PC=mat("puff",(.55,.58,.80),.9,sss=.3); puff=empty("puff",KP); BL=mat("blush",(.9,.30,.45),.6)
+KP=Vec((.90,-.30,2.30)); PC=mat("puff",(.55,.58,.80),.9,sss=.3); puff=empty("puff",KP); BL=mat("blush",(.9,.30,.45),.6)
 for x,y,z,r in((0,0,0,.21),(-.19,.02,-.04,.15),(.19,.02,-.04,.15),(-.10,.03,.13,.15),(.10,.03,.12,.16),(-.29,.03,-.09,.09),(.29,.03,-.09,.09)): blob((x,y,z),(r,r*.85,r*.9),PC,puff)
 for s in(-1,1): blob((s*.085,-.165,.02),(.045,.03,.058),N.PU,puff); blob((s*.085+.014,-.192,.045),(.015,.008,.017),H.GL,puff); blob((s*.155,-.135,-.045),(.035,.012,.02),BL,puff)
 PM=blob((0,-.185,-.055),(.022,.012,.016),H.PB,puff); pot=empty("pot",(0,0,0)); cup2=empty("cup2",(0,0,0))
@@ -45,6 +45,11 @@ for o in(N.lathe([(.0,0),(.09,.0),(.15,.06),(.165,.13),(.13,.21),(.07,.245),(.0,
 blob((0,0,.275),(.028,)*3,N.BLUE,pot)
 for o in(N.lathe([(.0,.0),(.045,.0),(.05,.012),(.085,.05),(.112,.11),(.12,.165)],N.WH,solid=.010),N.lathe([(.001,.135),(.108,.135)],N.TEA,sub=0),N.lathe([(.1195,.140),(.1215,.150)],N.BLUE,solid=.004)): o.parent=cup2
 stream=tube([(0,0,.09),(.012,0,.03),(.016,0,-.05)],.012,N.TEA); N.fin
+_kept=[]
+for o in list(U.stars):                                   # thin out stars that landed in clumps
+    a=(o.location.x/o.location.y,o.location.z/o.location.y) if o.location.y else (9,9)
+    if any((a[0]-b[0])**2+(a[1]-b[1])**2<.0009 for b in _kept): U.stars.remove(o); bpy.data.objects.remove(o)
+    else: _kept.append(a)
 MOON=N.ball((3.2,29,13.6),(1.5,.4,1.5),mat('moon',(1,.86,.60),.6,2.2)); U.stars.append(MOON)
 HERO=[o for o in H.root.children_recursive if o.type!='EMPTY']+[o for k in("cup","steam") for o in g[k].children]; CLD=U.CLD
 def hero_on(v):
@@ -80,11 +85,13 @@ def pose(t):
     elif t<29.5: hero_on(False); crowd(t,1,0,1,0,1,.6,.52); camera(mix((-.1,-1.5,1.15),(.1,-1.15,1.15),ramp(t,28.5,29.5)),(0,4,2.05),30,3,(0,2.6,1.4))
     elif t<31: p=1-ease(t,29.5,30.4); H.pose(t,.75*p,.1); crowd(t,1,0,.6,0,.5*p); camera(mix((0,-6.0,.45),(0,-8.6,.8),ease(t,29.5,31)),(0,0,2.6),36,4)
     elif t<35:
-        crowd(t,1); u=pop(t,31.5,.5); hide(puff,t<31.5); puff.location=Vec((.35,.5,1.9)).lerp(KP,max(0,min(1.1,u))) if t<32 else KP+Vec((0,0,.035*math.sin(t*3))); puff.rotation_euler=(0,.08*math.sin(t*2.6),-.30); PM.scale=(.022,.012,.010+.020*abs(math.sin(t*10))*(32.6<=t<33.9))
-        w=ease(t,32.1,32.4); H.pose(t,0,0,turn=.45*w,blink=1 if 34.2<t<34.4 else 0); camera((.55,-4.6,1.95),(.44,0,2.02),48,2.8)
+        crowd(t,1,squeeze=1.45); u=pop(t,31.5,.5); hide(puff,t<31.5); puff.location=Vec((.35,.5,1.9)).lerp(KP,max(0,min(1.1,u))) if t<32 else KP+Vec((0,0,.035*math.sin(t*3))); puff.rotation_euler=(0,.08*math.sin(t*2.6),-.30); PM.scale=(.022,.012,.010+.020*abs(math.sin(t*10))*(32.6<=t<33.9))
+        w=ease(t,32.1,32.4); H.pose(t,0,0,turn=.45*w,blink=1 if 34.2<t<34.4 else 0); camera((.55,-4.6,1.95),(.48,0,2.02),45,2.8)
     elif t<36.9:
-        crowd(t,1); u=ease(t,35,35.35); hide(puff,False); puff.location=KP+Vec((.10,.1,.06+.05*abs(math.sin(t*8)))); puff.rotation_euler=(.25,0,-.2); PM.scale=(.03,.012,.024)
+        crowd(t,1,squeeze=1.45); u=ease(t,35,35.35); hide(puff,False); puff.location=KP+Vec((.10,.1,.06+.05*abs(math.sin(t*8)))); puff.rotation_euler=(.25,0,-.2); PM.scale=(.03,.012,.024)
         L=Vec((.40,-.42,.42)).lerp(Vec((.44,-.50,.86)),u); H.pose(t,0,0,turn=.45,tilt=.05,left=L); hide(pot,False); hide(cup2,False); pot.location=Vec((L.x+.03,L.y-.15,L.z+1.02-.10)); a=.55*ease(t,35.2,35.4)*(1-ease(t,36.6,36.8)); pot.rotation_euler=(0,a,0)
-        cup2.location=(.93,-.65,1.55); stream.location=(.90,-.65,1.76); stream.hide_render=not 35.4<=t<36.6; camera((.60,-4.5,1.95),(.50,0,1.95),48,2.8,(.4,-.4,2.1))
+        bpy.context.view_layer.update(); tip=pot.matrix_world@Vec((.29,0,.24)); cup2.location=(1.00,tip.y,1.44); stream.location=(1.00,tip.y,1.70)
+        if a>.5: stream.location=(tip.x+.012,tip.y,tip.z-.085); stream.scale=(1,1,max(.6,(tip.z-1.58)/.14)); stream.location.z=1.58+.05*stream.scale.z; cup2.location=(tip.x+.03,tip.y,1.44)
+        stream.hide_render=not(35.4<=t<36.6 and a>.5); camera((.60,-4.5,1.95),(.48,0,1.98),45,2.8,(.4,-.4,2.1))
     else: s=ease(t,36.9,37.05); H.pose(t,0,.15+.85*s,blink=1,tilt=-.04*s); camera((-.75,-2.75,2.05),(0,-.2,2.20),62,2.4)
 if __name__=="__main__": U.run(pose,sys.argv)
