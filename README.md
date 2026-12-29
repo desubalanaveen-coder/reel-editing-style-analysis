@@ -4,6 +4,7 @@ An original animated reel, "Don't Make a Sound", built from an analysis of how t
 
 - `SCRIPT.md`: shot-by-shot script, post text and next episode ideas
 - `rough_cut_v1.mp4`: first full cut, 720x1280, for review
+- `powerup_test_v1.mp4`, `nox_v2_hero.jpg`: new adult hero and anime power-up look (`source/hero.py`, `powerup.py`, `post_powerup.py`)
 - `style_board.png`: key shots, colours and caption styles
 - `nox_hero.png`: hero image / cover
 - `soundtrack_38s`, `signature_sting`: original audio (WAV and M4A)
