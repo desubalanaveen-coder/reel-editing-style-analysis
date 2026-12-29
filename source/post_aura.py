@@ -15,7 +15,7 @@ def caption(im,t):
     if 12.1<=t<14:                      # aura counter races up, then locks
         u=min(1,(t-12.1)/.9); n=int(9999*(1-(1-u)**3)); g=glyphs(f"+{n} AURA",F(L,150),NOX); sc=min(1,W*.90/g.width)*(1+.10*math.exp(-max(0,t-13)*9)*(t>=13)); g=g.resize((int(g.width*sc),int(g.height*sc)),Image.LANCZOS); put(im,g,W/2,H*.80)
 HIT=[(2,22,6),(2.5,22,6),(3,28,5),(7.25,12,6),(10,52,2.6),(11.5,12,5),(12,14,5),(14,12,5)]
-FL=[(7.25,.22,.14),(10.12,.55,.30)]; IMPACT=[(10.0,10.12)]
+FL=[(7.25,.22,.14),(10.12,.34,.22)]; IMPACT=[(10.0,10.12)]
 def power(t): return .45 if 2<=t<3.5 else .8*max(0,t-9)**1.5 if 9<=t<10 else math.exp(-(t-10.12)*1.6) if 10.12<=t<12 else 0
 yy,xx=np.mgrid[-1:1:H*1j,-1:1:W*1j]; VIG=(1-.28*np.clip((xx**2*.8+yy**2*.75),0,1.5)**1.5)[...,None].astype(np.float32); G=((yy+1)/2)[...,None].astype(np.float32)
 def grade(a,t):                         # vertical colour gradient, soft-light: cold before the drop, sunset after
@@ -37,7 +37,7 @@ def frame(n):
     for f0,g,d in FL:
         if f0-1e-5<=t<f0+d: a=a+(255-a)*g*(1-(t-f0)/d)
     im=Image.fromarray(a.clip(0,255).astype(np.uint8)).convert("RGBA"); caption(im,t); return im.convert("RGB")
-raw=lambda n:frame(n).tobytes()
+def raw(n): return frame(n).tobytes()
 if len(sys.argv)>6:
     for x in sys.argv[5].split(","): n=round(float(x)*FPS); frame(n).save(f"{sys.argv[6]}{n:04d}.jpg",quality=92)
     sys.exit()

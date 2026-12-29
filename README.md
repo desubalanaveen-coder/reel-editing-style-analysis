@@ -6,7 +6,7 @@ An original animated reel, "Don't Make a Sound", built from an analysis of how t
 - `rough_cut_v1.mp4`: first full cut, 720x1280, for review
 - `soundtrack_voices_38s.wav`: soundtrack with spoken dialogue (`source/voices.py`, [Kokoro-82M](https://huggingface.co/hexgrad/Kokoro-82M) voices, Apache-2.0)
 - `reel_final_1080x1920.mp4`: **the finished 38 s reel**, 1080×1920 with voices, ready to post
-- Episode 2, "It Eats the Light" (16 s, in progress): `source/aura.py` (scene), `source/aura_sound.py` (sound and voices), `source/post_aura.py` (finishing), `aura_soundtrack_16s.wav`
+- Episode 2, "It Eats the Light" (16 s): `aura_reel_v1_720x1280.mp4`, made with `source/aura.py` (scene), `source/aura_sound.py` (sound and voices), `source/post_aura.py` (finishing), `aura_soundtrack_16s.wav`
 - `rough_cut_v2.mp4`: full 38 s rough cut with the new hero (`source/reel.py`, then `source/post_reel.py`)
 - `powerup_test_v1.mp4`, `nox_v2_hero.jpg`: new adult hero and anime power-up look (`source/hero.py`, `powerup.py`, `post_powerup.py`)
 - `style_board.png`: key shots, colours and caption styles

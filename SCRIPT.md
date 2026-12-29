@@ -40,3 +40,18 @@ The hero, tea, teacup sound and caption style stay. The rule and the giant chang
 1. **Don't Blow It Out.** The Dark eats every flame in town. Nox is using a candle to warm his tea. "Do you mind? I'm heating this."
 2. **Don't Be Late.** A clock giant freezes anyone who is late. Nox strolls in at 9:01. "It's still steeping."
 3. **Don't Wake It.** A sleeping dragon lies across the only road. Nox needs a light for his kettle and taps its nose. "Just a little one."
+
+## Episode 2: It Eats the Light (16 s)
+
+- 0-2 s: lamps go out one by one. Narrator: "It eats every light."
+- 2-3.5 s: the Dark. "No more light."
+- 3.5-7 s: Nox walks out with his glowing tea. "You missed one."
+- 7-10 s: his eyes light up, the rain stops in the air, the aura builds
+- 10-14 s: the drop. The Dark bursts, the lamps come back, "+9999 AURA"
+- 14-16 s: one sip, and the far lamp flickers so the video loops
+
+**Caption:** It ate every light in town. It missed the tea. ☕⚡ Rate the aura 1-10.
+
+**Pinned comment:** What should Nox face next?
+
+**Hashtags:** #aura #aurafarming #3danimation #blender #animation
