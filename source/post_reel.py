@@ -1,5 +1,5 @@
 """Full-reel finishing: glow, speed lines, manga frames, shake, captions, soundtrack. usage: python post_reel.py framesdir soundtrack out.mp4 width"""
-import sys,os,math,random,subprocess,numpy as np
+import sys,os,math,random,subprocess,multiprocessing as mp,numpy as np
 from PIL import Image,ImageDraw,ImageFont,ImageFilter
 fr,snd,out,W=sys.argv[1],sys.argv[2],sys.argv[3],int(sys.argv[4]); H=W*16//9; FPS=24; D=38; here=os.path.dirname(os.path.abspath(__file__))
 k=W/1080
@@ -61,9 +61,9 @@ def finish(im,t,n):
     if s: a=np.stack([np.roll(a[...,0],s,1),a[...,1],np.roll(a[...,2],-s,1)],-1)
     return a*VIG
 yy,xx=np.mgrid[-1:1:H*1j,-1:1:W*1j]; VIG=(1-.30*np.clip((xx**2*.8+yy**2*.75),0,1.5)**1.5)[...,None].astype(np.float32)
-ff=subprocess.Popen(["ffmpeg","-v","error","-y","-f","rawvideo","-pix_fmt","rgb24","-s",f"{W}x{H}","-r",str(FPS),"-i","-","-i",snd,"-map","0:v","-map","1:a","-c:v","libx264","-crf","18","-preset","medium","-pix_fmt","yuv420p","-c:a","aac","-b:a","256k","-t",str(D),"-movflags","+faststart",out],stdin=subprocess.PIPE)
 last=(None,None)
-for n in range(D*FPS):
+def frame(n):
+    global last
     t=n/FPS; i=n//2
     if last[0]!=i: last=(i,Image.open(f"{fr}/{i:04d}.jpg").convert("RGB"))
     im=last[1]; sx=sy=0.; zoom=1.0
@@ -75,5 +75,9 @@ for n in range(D*FPS):
     a=finish(im,t,n)
     for f0,g,d in FL:
         if f0-1e-6<=t<f0+d: a=a+(255-a)*g*(1-(t-f0)/d)
-    im=Image.fromarray(a.clip(0,255).astype(np.uint8)).convert("RGBA"); caption(im,t); ff.stdin.write(im.convert("RGB").tobytes())
+    im=Image.fromarray(a.clip(0,255).astype(np.uint8)).convert("RGBA"); caption(im,t); return im.convert("RGB").tobytes()
+ff=subprocess.Popen(["ffmpeg","-v","error","-y","-f","rawvideo","-pix_fmt","rgb24","-s",f"{W}x{H}","-r",str(FPS),"-i","-","-i",snd,"-map","0:v","-map","1:a","-c:v","libx264","-crf","18","-preset","medium","-pix_fmt","yuv420p","-af","volume=-2.2dB","-c:a","aac","-b:a","256k","-t",str(D),"-movflags","+faststart",out],stdin=subprocess.PIPE)
+with mp.get_context("fork").Pool(4) as pool:      # frames are independent; small batches keep memory low
+    for b in range(0,D*FPS,32):
+        for raw in pool.map(frame,range(b,min(D*FPS,b+32)),4): ff.stdin.write(raw)
 ff.stdin.close(); sys.exit(ff.wait())
