@@ -1,5 +1,5 @@
 """Power-up test shot. usage: python powerup.py outdir scale samples start end | list t1,t2"""
-import sys,os; A=sys.argv[:]; out,scale,smp=A[1],int(A[2]),int(A[3]); sys.argv=[A[0],out,A[2],A[3],"list",""]
+import sys,os
 sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
 import bpy,math,hero as H,nox as N
 from mathutils import Vector as Vec
@@ -53,9 +53,11 @@ def pose(t):
     elif t<27.25:                   # THE DROP
         b=ramp(t,26.1,27.4); H.pose(t,1,.1,hot=.8); H.arcs(t,9); storm(t,.8,b**.75,1); r=1+7*b; ring.hide_render=b>.8; ring.scale=(r,r,.7); camera(mix((0,-7.8,.3),(0,-7.0,.3),b),(0,0,2.75),32,4)
     else: a=-.5+.55*ramp(t,27.25,28.5); H.pose(t,.9,.1,hot=.6); H.arcs(t,6); storm(t,0,1); camera((4.4*math.sin(a),-4.4*math.cos(a),.75),(0,0,2.12),42,3)
-R=S.render; R.resolution_percentage=scale; S.cycles.samples=smp; R.use_persistent_data=True; S.cycles.max_bounces=5; S.cycles.transparent_max_bounces=10; R.image_settings.file_format='JPEG'; R.image_settings.quality=95; os.makedirs(out,exist_ok=True)
-fr=[round(float(x)*FPS) for x in A[5].split(",")] if A[4]=="list" else range(round(float(A[4])*FPS),round(float(A[5])*FPS))
-for f in fr:
-    p=f"{out}/{f:04d}.jpg"
-    if os.path.exists(p) and A[4]!="list": continue
-    q=f"{out}/_{f:04d}.jpg"; pose(f/FPS+1e-4); R.filepath=q; bpy.ops.render.render(write_still=True); os.replace(q,p)
+def run(pose,A):
+    out,scale,smp=A[1],int(A[2]),int(A[3]); R=S.render; R.resolution_percentage=scale; S.cycles.samples=smp; R.use_persistent_data=True; S.cycles.max_bounces=5; S.cycles.transparent_max_bounces=10; R.image_settings.file_format='JPEG'; R.image_settings.quality=95; os.makedirs(out,exist_ok=True)
+    fr=[round(float(x)*FPS) for x in A[5].split(",")] if A[4]=="list" else range(round(float(A[4])*FPS),round(float(A[5])*FPS))
+    for f in fr:
+        p=f"{out}/{f:04d}.jpg"
+        if os.path.exists(p) and A[4]!="list": continue
+        q=f"{out}/_{f:04d}.jpg"; pose(f/FPS+1e-4); R.filepath=q; bpy.ops.render.render(write_still=True); os.replace(q,p)
+if __name__=="__main__": run(pose,sys.argv)

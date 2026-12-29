@@ -39,16 +39,15 @@ def loft(prof,m,parent,p=(0,0,0),e=2.6,n=48,gap=0.,solid=0,sub=1):
 def blob(p,s,m,parent,rot=(0,0,0)): o=N.ball(p,s,m,rot,seg=32); o.parent=parent; return o
 root=empty("hero",(0,0,0)); body=empty("body",(0,0,1.02),root); head=empty("h_head",(0,0,.98),body)
 # legs: rounded, athletic, planted wide
+LEGS=[]
 for s in(-1,1):
-    l=empty("leg",(s*.20,.02,1.05),root); l.rotation_euler=(0,-s*.10,0)
+    l=empty("leg",(s*.20,.02,1.05),root); l.rotation_euler=(0,-s*.10,0); LEGS.append((l,s))
     loft([(.10,.10,.02),(.185,.19,-.04),(.205,.215,-.20),(.185,.20,-.38),(.155,.17,-.52),(.165,.18,-.64),(.15,.16,-.76)],TR,l,e=2.3)
     loft([(.165,.18,-.60),(.185,.20,-.63),(.17,.185,-.72),(.155,.17,-.86),(.17,.20,-.96)],BT,l,e=2.4); loft([(.178,.195,-.635),(.188,.205,-.65),(.178,.195,-.675)],GD,l,e=2.4)
     blob((s*.02,-.09,-.945),(.175,.27,.105),BT,l); loft([(.185,.285,-1.045,-.08),(.19,.29,-1.02,-.08),(.18,.28,-.985,-.08)],PB,l,e=2.4)
 # torso: narrow waist, broad chest
 loft([(.27,.20,-.08),(.285,.205,.04),(.275,.195,.18),(.33,.225,.38),(.405,.262,.58),(.43,.265,.70),(.36,.225,.84),(.20,.16,.93),(.12,.12,.97)],SH,body,e=2.5)
-for s in(-1,1): blob((s*.155,-.185,.62),(.175,.105,.125),SH,body,(0,0,s*.12))       # chest
-for z in(.12,.24,.36):
-    for s in(-1,1): blob((s*.072,-.160-.06*z,z),(.082,.047,.066),SH,body)           # abs under the shirt
+for s in(-1,1): blob((s*.150,-.165,.615),(.20,.105,.155),SH,body,(0,0,s*.12))       # chest
 loft([(.292,.215,-.05),(.30,.222,.0),(.292,.215,.05)],BT,body,e=2.5); box((0,-.225,0),(.13,.03,.10),GD,body,bev=.02)
 # open coat
 loft([(.315,.245,.0),(.315,.24,.14),(.365,.265,.36),(.455,.300,.58),(.485,.305,.72),(.40,.262,.86),(.22,.20,.95)],BK,body,e=2.5,gap=.95,solid=.03)
@@ -77,7 +76,8 @@ for n,s in(("R",-1),("L",1)):
     blob((-s*.01,0,-.01),(.205,.205,.20),BK,sh); loft([(.10,.10,.10),(.175,.18,.04),(.185,.19,-.10),(.165,.17,-.26),(.15,.155,-.42)],BK,sh,e=2.2); blob((0,0,0),(.152,.157,.14),BK,el)
     loft([(.14,.145,.03),(.165,.17,-.10),(.155,.16,-.22),(.135,.14,-.34),(.145,.15,-.38)],BK,el,e=2.2); loft([(.148,.153,-.33),(.158,.163,-.355),(.148,.153,-.385)],LN,el,e=2.2)
     blob((0,0,-.47),(.105,.115,.115),SK,el); blob((-s*.075,-.055,-.445),(.04,.045,.065),SK,el,(.4,0,0))
-    for q in range(4): blob((s*.005,-.085+.055*q,-.555),(.062,.034,.05),SK,el)
+    for q in range(4):
+        y=-.075+.05*q; curve([(s*.035,y,-.52),(s*.030,y*1.02,-.605),(-s*.045,y,-.625),(-s*.085,y,-.575)],.031,SK,el,[1,1,.95,.75])
     ARM[n]=(sh,el)
 # head: soft-square skull tapering to a sharp jaw
 loft([(.135,.135,-.10),(.128,.13,.05),(.13,.13,.16)],SK,head,e=2.1)
@@ -98,18 +98,19 @@ def oval(cx,cz,rx,ry): return [(cx+rx*math.cos(a),min(cz+ry*math.sin(a),lidz(cx+
 EYE=[];LIDS=[]; GL=mat("eye_glint",(1,1,1),.2,3)
 for s in(-1,1):
     top=[(x,lidz(x)) for x in(.052,.075,.10,.13,.16,.19,.217)]
-    face(top+[(.206,.352),(.180,.334),(.140,.326),(.100,.330),(.072,.346)],EW,.004,s)
+    EYE.append(face(top+[(.206,.352),(.180,.334),(.140,.326),(.100,.330),(.072,.346)],EW,.004,s))
     EYE.append(face(oval(.136,.362,.036,.042),EI,.009,s)); EYE.append(face(oval(.136,.362,.015,.024),PB,.013,s))
     face([(.044,.360)]+[(x,z-.003) for x,z in top]+[(.243,.408),(.222,.412),(.19,.418),(.15,.417),(.10,.408),(.060,.388)],PB,.016,s)   # heavy lash, small outer flick
     face([(.120,.324),(.165,.327),(.203,.349),(.165,.321)],PB,.010,s)
     face([(.085,.426),(.140,.437),(.200,.434),(.140,.432)],mat("crease",(.30,.13,.08),.6),.004,s)
     u=.012 if s>0 else 0
     face([(.040,.436+u),(.046,.458+u),(.110,.482+u),(.170,.496+u),(.245,.480+u),(.170,.478+u),(.110,.463+u)],HR,.014,s)
-    LIDS.append(face([(.050,.375)]+[(x,z+.012) for x,z in top]+[(.215,.350),(.180,.330),(.140,.322),(.100,.326),(.068,.342)],SK,.020,s)); LIDS.append(face([(.060,.350),(.100,.336),(.140,.331),(.180,.338),(.222,.360),(.180,.328),(.140,.319),(.100,.324)],PB,.026,s))
-for s in(-1,1): face([(s*.136+.008,.378),(s*.136+.017,.378),(s*.136+.017,.369),(s*.136+.008,.369)],GL,.019)
+    LIDS.append(face([(.050,.375)]+[(x,z+.012) for x,z in top]+[(.215,.350),(.180,.330),(.140,.322),(.100,.326),(.068,.342)],SK,.024,s)); LIDS.append(face([(.060,.350),(.100,.336),(.140,.331),(.180,.338),(.222,.360),(.180,.328),(.140,.319),(.100,.324)],PB,.031,s))
+for s in(-1,1): EYE.append(face([(s*.136+.008,.378),(s*.136+.017,.378),(s*.136+.017,.369),(s*.136+.008,.369)],GL,.019))
 blob((0,-.256,.290),(.017,.020,.019),SK,head); blob((0,-.246,.322),(.013,.017,.052),SK,head)
-curve([(x,FYx(x,z)-.001,z) for x,z in((-.052,.196),(-.01,.191),(.040,.196),(.082,.213))],.0055,PB,head,[.35,1,1,.3])
+SMK=curve([(x,FYx(x,z)-.001,z) for x,z in((-.052,.196),(-.01,.191),(.040,.196),(.082,.213))],.0055,PB,head,[.35,1,1,.3])
 SC=mat("scar",(.40,.16,.12),.6); face([(.150,.300),(.158,.302),(.176,.222),(.170,.220)],SC,.003)
+TALK=blob((.012,-.232,.200),(.040,.016,.022),PB,head)
 # hair: layered strands swept to one side, a few falling over one eye
 SPK=[]; hq=random.Random(9)
 def spike(b,t,r,m=HR,bend=.06):
@@ -152,16 +153,30 @@ def arcs(t,n):
         c=bpy.data.curves.new("arc",'CURVE'); c.dimensions='3D'; c.bevel_depth=.011; s=c.splines.new('POLY'); s.points.add(7); a=q.uniform(0,6.28); z=q.uniform(.15,1.0); r=q.uniform(.7,1.1)
         for i in range(8): s.points[i].co=((r+q.uniform(-.14,.14))*math.cos(a+i*.17),-abs((r+q.uniform(-.1,.1))*math.sin(a+i*.17))*.8,z+i*.10+q.uniform(-.09,.09),1); s.points[i].radius=math.sin((i+.5)/8*3.14)
         o=bpy.data.objects.new("arc",c); S.collection.objects.link(o); c.materials.append(N.EL); _arcs.append(o)
-def pose(t,power=0.,sip=0.,tilt=0.,turn=0.,blink=0.,dark=0.,eye=0.,hot=0.,lift=None):
+def aim(sh,el,S,T,L1,L2,pole):
+    """two-bone arm: shoulder at S reaches T, elbow drifts toward pole. Rotations are in the parent's space"""
+    S,T=Vec(S),Vec(T); d=T-S; D=min(d.length,(L1+L2)*.995); u=d.normalized(); a=(L1*L1-L2*L2+D*D)/(2*D); h=math.sqrt(max(0,L1*L1-a*a)); p=Vec(pole); p=(p-u*p.dot(u)).normalized(); E=S+u*a+p*h
+    q1=Vec((0,0,-1)).rotation_difference(E-S); q2=Vec((0,0,-1)).rotation_difference(S+u*D-E)
+    for o in(sh,el): o.rotation_mode='QUATERNION'
+    sh.rotation_quaternion=q1; el.rotation_quaternion=q1.inverted()@q2
+def pose(t,power=0.,sip=0.,tilt=0.,turn=0.,blink=0.,dark=0.,eye=0.,hot=0.,lift=None,talk=False,walk=None,y=0.,left=None):
     """power 0-1 drives hair, coat, aura, rubble and light together"""
     w=power; br=.008*math.sin(t*3); body.scale=(1+br*.6,1,1+br); body.rotation_euler=(-.05*w,0,0); head.rotation_euler=(tilt,0,turn)
     for l in LIDS: l.hide_render=blink<.5
+    for l in EYE: l.hide_render=blink>=.5
     for k,(o,b,tp) in enumerate(SPK): o.rotation_euler=((.30 if tp.z<.7 else .12)*w*(-1 if tp.y<0 else 1)*1.0+.10*w*math.sin(t*17+k),.08*w*math.sin(t*14+k*2),0); o.scale=(1,1,1+.35*w) if tp.z>.7 else (1,1,1-.28*w)
     STREAK.rotation_euler=(-.8*w,0,0)
     skirt(t,w)
     shR,elR=ARM["R"]; shL,elL=ARM["L"]
-    shR.rotation_euler=(-.42-.38*sip,.10,.50+.12*sip); elR.rotation_euler=(-1.72-.38*sip,0,0); shL.rotation_euler=(.06+.10*w,-.20-.22*w,0); elL.rotation_euler=(-.30-.30*w,0,0)
-    bpy.context.view_layer.update(); hp=elR.matrix_world@Vec((.03,.0,-.60)); c=N.G_["cup"]; c.location=hp+Vec((.03,-.03,-.05)); c.scale=(1.05,)*3; c.rotation_euler=(-.35*sip,0,0)
+    TALK.hide_render=not talk; SMK.hide_render=talk; TALK.scale=(.034+.010*math.sin(t*9),.016,.010+.020*abs(math.sin(t*11)))
+    root.location=(0,y,0); sw=0 if walk is None else math.sin(walk*math.pi)
+    for l,sd in LEGS: l.rotation_euler=(.46*sw*sd,-sd*(.10 if walk is None else .03),0)
+    if walk is not None: root.location.z=-.06*abs(sw)+.0; body.rotation_euler=(.02,0,.07*sw); body.scale=(1,1,1)
+    c0=Vec((-.13,-.60,.80)).lerp(Vec((.0,-.435,.985)),sip)+Vec((0,0,.004*math.sin(t*3)))                       # cup, in body space
+    aim(shR,elR,(-.50,.01,.74),c0+Vec((-.115,.035,.035)),.40,.60,(-.55,.15,-1))
+    if left is None: shL.rotation_mode=elL.rotation_mode='XYZ'; shL.rotation_euler=(.06+.10*w-(.35*sw),-.20-.22*w,0); elL.rotation_euler=(-.30-.30*w,0,0)
+    else: aim(shL,elL,(.50,.01,.74),left,.40,.58,(.6,.1,-1))
+    bpy.context.view_layer.update(); c=N.G_["cup"]; c.location=body.matrix_world@c0; c.scale=(1.05,)*3; c.rotation_euler=(-.42*max(0,sip-.55)/.45,0,0)
     st=N.G_["steam"]; st.location=c.location+Vec((0,0,.15)); st.scale=(1,1,1+.8*hot); CUPL.location=c.location+Vec((0,-.05,.3)); CUPL.data.energy=(4+26*hot)
     N.TEA.node_tree.nodes["Principled BSDF"].inputs["Emission Strength"].default_value=2.5+22*hot
     e=EI.node_tree.nodes["Principled BSDF"].inputs; g=max(eye,w); e["Emission Strength"].default_value=1.2+9*g
