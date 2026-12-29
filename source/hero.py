@@ -1,6 +1,6 @@
 """Blocky adult Nox plus anime power-up effects, dropped into the street/Storm scene from nox.py"""
 import bpy, math, random, nox as N
-from mathutils import Vector as Vec
+from mathutils import Vector as Vec, Quaternion as Quat
 S=bpy.context.scene; mat,tube,fin=N.mat,N.tube,N.fin; rnd=random.Random(5)
 for k in("legs","coat","head","satchel"):
     for o in list(N.G_[k].children): bpy.data.objects.remove(o,do_unlink=True)
@@ -173,10 +173,10 @@ def pose(t,power=0.,sip=0.,tilt=0.,turn=0.,blink=0.,dark=0.,eye=0.,hot=0.,lift=N
     for l,sd in LEGS: l.rotation_euler=(.46*sw*sd,-sd*(.10 if walk is None else .03),0)
     if walk is not None: root.location.z=-.06*abs(sw)+.0; body.rotation_euler=(.02,0,.07*sw); body.scale=(1,1,1)
     c0=Vec((-.13,-.60,.80)).lerp(Vec((.0,-.435,.985)),sip)+Vec((0,0,.004*math.sin(t*3)))                       # cup, in body space
-    aim(shR,elR,(-.50,.01,.74),c0+Vec((-.115,.035,.035)),.40,.60,(-.55,.15,-1))
+    aim(shR,elR,(-.50,.01,.74),c0+Vec((-.190,-.045,.075)),.40,.60,(-.55,.15,-1))      # fingertips go through the handle
     if left is None: shL.rotation_mode=elL.rotation_mode='XYZ'; shL.rotation_euler=(.06+.10*w-(.35*sw),-.20-.22*w,0); elL.rotation_euler=(-.30-.30*w,0,0)
     else: aim(shL,elL,(.50,.01,.74),left,.40,.58,(.6,.1,-1))
-    bpy.context.view_layer.update(); c=N.G_["cup"]; c.location=body.matrix_world@c0; c.scale=(1.05,)*3; c.rotation_euler=(-.42*max(0,sip-.55)/.45,0,0)
+    bpy.context.view_layer.update(); c=N.G_["cup"]; c.location=body.matrix_world@c0; c.scale=(1.05,)*3; c.rotation_mode='QUATERNION'; c.rotation_quaternion=Quat((1,0,0),-.42*max(0,sip-.55)/.45)@Quat((0,0,1),math.pi+.32)      # handle faces the hand, rim tips toward his mouth
     st=N.G_["steam"]; st.location=c.location+Vec((0,0,.15)); st.scale=(1,1,1+.8*hot); CUPL.location=c.location+Vec((0,-.05,.3)); CUPL.data.energy=(4+26*hot)
     N.TEA.node_tree.nodes["Principled BSDF"].inputs["Emission Strength"].default_value=2.5+22*hot
     e=EI.node_tree.nodes["Principled BSDF"].inputs; g=max(eye,w); e["Emission Strength"].default_value=1.2+9*g
