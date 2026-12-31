@@ -1,0 +1,137 @@
+// node tests/e2e.cjs [folder for pictures]   needs Playwright with Chromium
+const { chromium, devices } = require("playwright"), http = require("http"), fs = require("fs"), path = require("path"), assert = require("assert/strict");
+const ROOT = path.join(__dirname, ".."), OUT = process.argv[2];
+const TYPE = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".json": "application/json", ".mp3": "audio/mpeg", ".jpg": "image/jpeg", ".png": "image/png", ".woff2": "font/woff2", ".webmanifest": "application/manifest+json" };
+const server = http.createServer((q, r) => {
+  const f = path.join(ROOT, decodeURIComponent(q.url.split("?")[0]).replace(/\/$/, "/index.html"));
+  if (!f.startsWith(ROOT) || !fs.existsSync(f)) return r.writeHead(404).end();
+  const b = fs.readFileSync(f), h = { "Content-Type": TYPE[path.extname(f)] ?? "text/plain", "Accept-Ranges": "bytes" }, m = /bytes=(\d+)-(\d*)/.exec(q.headers.range ?? "");
+  if (!m) return r.writeHead(200, { ...h, "Content-Length": b.length }).end(b);
+  const a = +m[1], z = m[2] ? +m[2] : b.length - 1;
+  r.writeHead(206, { ...h, "Content-Range": `bytes ${a}-${z}/${b.length}`, "Content-Length": z - a + 1 }).end(b.subarray(a, z + 1));
+});
+// sounds[0] is Krishna, sounds[1] is the sloka player
+const track = () => { window.sounds = []; const A = Audio; window.Audio = function (...a) { const x = new A(...a); sounds.push(x); return x; }; };
+const nearEnd = (p, i) => p.evaluate(async i => { const a = sounds[i]; while (!(a.duration > 0) || a.paused) await new Promise(r => setTimeout(r, 50)); a.currentTime = a.duration - 0.25; }, i);
+const src = (p, i = 1) => p.evaluate(i => sounds[i].src.split("/audio/")[1], i);
+const playing = (p, i = 1) => p.waitForFunction(i => { const a = sounds[i]; return !a.paused && a.currentTime > 0.05; }, i);
+
+let browser, url;
+async function open(opts = {}, init) {
+  const c = await browser.newContext({ ...devices["Pixel 7"], serviceWorkers: "block", ...opts }), p = await c.newPage(), errs = [];
+  p.on("pageerror", e => errs.push(e.message)); await p.addInitScript(track); if (init) await p.addInitScript(init);
+  await p.goto(url); await p.waitForSelector("#list button"); p.errs = errs; p.setDefaultTimeout(8000); return p;
+}
+const T = {
+  async "daily sloka: Sanskrit, meaning, done, resumes next day"() {
+    const p = await open(); await p.clock.install({ time: new Date(2027, 0, 1, 8) }); await p.evaluate(() => localStorage.clear()); await p.reload(); await p.waitForSelector("#list button");
+    assert.match(await p.textContent("#where"), /శ్లోకం 1$/); await p.clock.resume();
+    await p.click("#play"); await playing(p); assert.equal(await src(p), "01/01s.mp3");
+    await nearEnd(p, 1); await p.waitForFunction(() => sounds[1].src.includes("01t")); await playing(p); assert.equal(await p.getAttribute("#flute", "data-level"), "0.17");
+    await nearEnd(p, 1); await p.waitForFunction(() => document.querySelector("#status").textContent.includes("పూర్తయింది"));
+    assert.equal(await p.getAttribute("#play", "aria-label"), "వినండి");
+    await p.reload(); await p.waitForSelector("#list button"); assert.match(await p.textContent("#where"), /శ్లోకం 1$/);
+    await p.clock.setSystemTime(new Date(2027, 0, 5, 8)); // the app stayed open; four days pass
+    await p.evaluate(() => document.dispatchEvent(new Event("visibilitychange")));
+    assert.match(await p.textContent("#where"), /శ్లోకం 2$/); return p;
+  },
+  async "controls: next, previous, repeat, slow, browse, rapid taps"() {
+    const p = await open();
+    assert.ok(await p.isDisabled("#prev")); await p.click("#next"); assert.equal(await p.textContent("#heading"), "శ్లోకం 2"); await p.click("#prev");
+    await p.click("#slow"); await p.click("#play"); await playing(p); assert.equal(await p.evaluate(() => sounds[1].playbackRate), 0.8);
+    for (let i = 0; i < 6; i++) await p.click("#next", { noWaitAfter: true });
+    await playing(p); assert.equal(await src(p), "01/07s.mp3"); assert.equal(await p.evaluate(() => sounds[1].playbackRate), 0.8);
+    assert.equal(await p.evaluate(() => sounds.filter(a => !a.paused).length), 1);
+    await p.click("#repeat"); await nearEnd(p, 1); await p.waitForFunction(() => sounds[1].src.includes("07t")); await playing(p); await nearEnd(p, 1);
+    await p.waitForFunction(() => sounds[1].src.includes("07s")); await playing(p);
+    for (let i = 0; i < 5; i++) await p.click("#play"); assert.equal(await p.evaluate(() => sounds[1].paused), true);
+    await p.locator("#list button").nth(46).click(); await playing(p); assert.equal(await src(p), "01/47s.mp3"); assert.ok(await p.isDisabled("#next"));
+    await p.click("#goToday"); assert.equal(await p.textContent("#heading"), "నేటి శ్లోకం"); return p;
+  },
+  async "broken audio says so and recovers"() {
+    const p = await open(); await p.route("**/*.mp3", r => r.abort());
+    await p.reload(); await p.waitForSelector("#list button"); await p.click("#play"); await p.waitForFunction(() => document.querySelector("#status").textContent.includes("ఆడియో రాలేదు"));
+    await p.unroute("**/*.mp3"); await p.click("#play"); await playing(p); return p;
+  },
+  async "damaged or blocked storage still opens"() {
+    const p = await open({}, () => { Object.defineProperty(window, "localStorage", { get() { throw new Error("blocked"); } }); });
+    await p.click("#play"); await playing(p); return p;
+  },
+  async "Krishna answers by himself, lips move, listening stops"() {
+    const p = await open(); await p.click("#play"); await playing(p);
+    await p.click("[data-view=krishna]"); assert.equal(await p.evaluate(() => sounds[1].paused), true);
+    await p.waitForSelector("#figure[data-ready]"); await p.waitForSelector("#send:enabled");
+    await p.fill("#doubt", "naaku chala kopam vastundi"); await p.click("#send"); await playing(p, 0);
+    assert.equal(await src(p, 0), "krishna/anger.mp3"); assert.equal(await p.getAttribute("#figure", "data-speaking"), "true");
+    assert.match(await p.textContent(".him"), /భగవద్గీత 2.62/); assert.match(await p.textContent(".him > p"), /^Mitrama, kopam/);
+    await p.click("text=తెలుగు అక్షరాల్లో"); assert.match(await p.textContent(".him > p"), /^మిత్రమా/);
+    await p.waitForFunction(() => document.querySelector("#figure").dataset.scene === "smile"); assert.equal(await p.getAttribute("#flute", "data-level"), "0.17"); await p.waitForSelector("#flute[data-ready]");
+    await p.click("#flute"); assert.equal(await p.getAttribute("#flute", "data-level"), "0"); await p.click("#flute");
+    if (OUT) for (let i = 0; i < 4; i++) { await p.waitForTimeout(900); await p.locator(".stage").screenshot({ path: `${OUT}/talk${i}.png` }); }
+    await p.click("[data-view=listen]"); assert.equal(await p.evaluate(() => sounds[0].paused), true); assert.equal(await p.getAttribute("#figure", "data-speaking"), "false"); assert.equal(await p.getAttribute("#flute", "data-level"), "0"); return p;
+  },
+  async "distress gets the helpline; unknown questions are honest"() {
+    const p = await open(); await p.click("[data-view=krishna]"); await p.waitForSelector("#send:enabled");
+    await p.fill("#doubt", "naku chanipovalani undi"); await p.click("#send"); assert.equal(await p.getAttribute(".call", "href"), "tel:14416");
+    await p.waitForFunction(() => document.querySelector("#figure").dataset.mood === "tender");
+    await p.fill("#doubt", "cricket score <img src=x onerror=alert(1)>"); await p.click("#send");
+    assert.match(await p.textContent(".him"), /భద్రపరచలేదు/); assert.equal(await p.locator("#chat img").count(), 0); assert.equal(await p.locator("#starters button").count(), 29); return p;
+  },
+  async "new questions go to AI when present, and fall back when it fails"() {
+    const p = await open({}, () => { window.asked = []; window.claude = { use: async n => n === "sample" ? { json: async i => { asked.push(i); if (window.fail) throw { code: "rate_limited" }; return { answer: "కొత్త సమాధానం.", refs: ["2.47", "50.1"], mood: "joy" }; } }
+      : { speak: async () => { await new Promise(r => setTimeout(r, 3000)); }, stop() {}, onState(f) { setTimeout(() => f({ state: "speaking" }), 30); return () => {}; } } }; });
+    await p.click("[data-view=krishna]"); await p.waitForSelector("#figure[data-ready]"); await p.waitForSelector("#send:enabled"); await p.waitForFunction(() => document.querySelector("#askNote").textContent.includes("AI"));
+    await p.fill("#doubt", "my boss shouts at me"); await p.click("#send"); await p.waitForSelector(".verse"); assert.equal(await p.locator(".verse").count(), 1);
+    await p.waitForFunction(() => document.querySelector("#figure").dataset.mood === "joy");
+    await p.evaluate(() => { window.fail = true; }); await p.fill("#doubt", "నాకు భయం"); await p.click("#send"); await playing(p, 0); assert.equal(await src(p, 0), "krishna/fear.mp3");
+    await p.fill("#doubt", "I want to die"); const n = await p.evaluate(() => asked.length); await p.click("#send"); await p.waitForSelector(".call"); assert.equal(await p.evaluate(() => asked.length), n); return p;
+  },
+  async "spoken doubt is sent by itself and answered aloud"() {
+    const p = await open({}, () => { window.SpeechRecognition = undefined; window.webkitSpeechRecognition = class { start() { window.lang = this.lang; const say = (t, f) => this.onresult?.({ results: [Object.assign([{ transcript: t }], { isFinal: f })] });
+      setTimeout(() => say("నాకు చాలా", false), 100); setTimeout(() => say("నాకు చాలా కోపం వస్తోంది", true), 300); } stop() {} }; });
+    await p.click("[data-view=krishna]"); await p.waitForSelector("#send:enabled"); await p.click("#mic"); assert.match(await p.textContent("#micText"), /వింటున్నాను/); assert.equal(await p.getAttribute("#flute", "data-level"), "0");
+    await p.waitForSelector(".verse"); assert.equal(await p.evaluate(() => lang), "te-IN"); await playing(p, 0); assert.equal(await src(p, 0), "krishna/anger.mp3");
+    assert.match(await p.textContent("#micText"), /మాట్లాడి/); return p;
+  },
+  async "without a usable mic, keyboard speech is sent by itself"() {
+    const p = await open({}, () => { window.SpeechRecognition = undefined; window.webkitSpeechRecognition = class { start() { setTimeout(() => this.onerror?.({ error: "not-allowed" }), 50); setTimeout(() => this.onend?.(), 60); } stop() {} }; });
+    await p.click("[data-view=krishna]"); await p.waitForSelector("#send:enabled"); await p.click("#mic"); await p.waitForFunction(() => document.querySelector("#micText").textContent.includes("కీబోర్డ్"));
+    assert.equal(await p.evaluate(() => document.activeElement.id), "doubt"); await p.keyboard.insertText("నాకు"); await p.waitForTimeout(600); await p.keyboard.insertText(" భయంగా ఉంది");
+    await p.waitForSelector(".verse"); await playing(p, 0); assert.equal(await src(p, 0), "krishna/fear.mp3");
+    await p.click("#mic"); await p.keyboard.insertText("కోపం"); await p.click("[data-view=listen]"); await p.waitForTimeout(2900); assert.equal(await p.evaluate(() => sounds[0].paused), true); return p;
+  },
+  async "everything works with no internet after saving"() {
+    const p = await open({ serviceWorkers: "allow" }); await p.waitForSelector("#download:not([hidden])"); await p.click("#download");
+    await p.waitForFunction(() => document.querySelector("#download").textContent.startsWith("భద్రపరచబడింది"), null, { timeout: 60000 });
+    await p.context().setOffline(true); server.blocked = true; await p.reload(); await p.waitForSelector("#list button"); await p.waitForFunction(() => navigator.serviceWorker.controller);
+    const r = await p.evaluate(async () => { const x = await fetch("audio/01/20t.mp3", { headers: { Range: "bytes=100-299" } }); return [x.status, (await x.arrayBuffer()).byteLength]; }); assert.deepEqual(r, [206, 200]);
+    await p.click("#play"); await playing(p); await nearEnd(p, 1); await p.waitForFunction(() => sounds[1].src.includes("t.mp3")); await playing(p);
+    await p.click("[data-view=krishna]"); await p.waitForSelector("#figure[data-ready]"); await p.waitForSelector("#starters button"); await p.locator("#starters button").nth(2).click(); await playing(p, 0); return p;
+  },
+  async "English interface: all words switch, slokas stay Telugu, choice is remembered"() {
+    const p = await open(); await p.click("#lang"); await p.click("[data-view=krishna]"); await p.waitForSelector("#starters button");
+    const left = v => p.evaluate(v => { document.querySelectorAll("#sloka,#meaning,#lang,.verse,.him > p").forEach(e => e.dataset.skip = 1); const out = []; const w = document.createTreeWalker(document.getElementById(v), NodeFilter.SHOW_TEXT);
+      for (let n; (n = w.nextNode());) if (/[\u0c00-\u0c7f]/.test(n.data) && !n.parentElement.closest("[data-skip]")) out.push(n.data); return out; }, v);
+    await p.click("text=More doubts"); assert.deepEqual(await left("krishna"), []); assert.deepEqual(await left("listen"), []);
+    await p.click("text=How do I meditate?"); await playing(p, 0); assert.equal(await src(p, 0), "krishna/meditate.mp3"); assert.match(await p.textContent(".him > p"), /^Mitrama/);
+    await p.reload(); await p.waitForSelector("#list button"); assert.equal(await p.textContent("#heading"), "Today's sloka"); assert.match(await p.textContent("#sloka"), /ధర్మక్షేత్రే/);
+    if (OUT) await p.screenshot({ path: `${OUT}/en.png` }); for (const v of ["krishna", "listen"]) { await p.click(`[data-view=${v}]`); assert.equal(await p.evaluate(() => [...document.querySelectorAll("button")].filter(b => b.offsetWidth && b.scrollWidth > b.clientWidth + 1).length), 0); }
+    await p.click("#lang"); assert.equal(await p.textContent("#heading"), "నేటి శ్లోకం"); assert.equal(await p.textContent("#next"), "తర్వాతది"); return p;
+  },
+  async "fits small and large screens"() {
+    for (const [width, height] of [[320, 568], [390, 844], [820, 1180], [1280, 800]]) {
+      const p = await open({ viewport: { width, height } });
+      for (const v of ["listen", "krishna"]) { await p.click(`[data-view=${v}]`); await p.waitForTimeout(400);
+        const over = await p.evaluate(() => [document.documentElement.scrollWidth - innerWidth, ...[...document.querySelectorAll("button")].filter(b => b.offsetWidth && (b.scrollWidth > b.clientWidth + 1 || b.offsetHeight < 44)).map(b => b.textContent)]);
+        assert.deepEqual(over, [0], `${width} ${v}`); if (OUT) await p.screenshot({ path: `${OUT}/${width}-${v}.png` }); }
+      assert.deepEqual(p.errs, []); await p.context().close();
+    }
+  },
+};
+(async () => {
+  await new Promise(r => server.listen(0, r)); url = `http://localhost:${server.address().port}/`;
+  browser = await chromium.launch({ args: ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--autoplay-policy=user-gesture-required"] });
+  let bad = 0; const jobs = Object.entries(T);
+  await Promise.all([0, 1, 2].map(async () => { for (let j; (j = jobs.shift());) try { const p = await j[1](); if (p) { assert.deepEqual(p.errs, []); await p.context().close(); } console.log("ok  ", j[0]); } catch (e) { bad++; console.log("FAIL", j[0], "\n    ", String(e.message).slice(0, 500), e.stack.match(/e2e\.cjs:\d+/)?.[0]); } }));
+  await browser.close(); server.close(); process.exit(bad ? 1 : 0);
+})();

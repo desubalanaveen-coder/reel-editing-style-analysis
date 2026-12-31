@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="te">
+<head>
+<meta charset="utf-8">
+<title>భగవద్గీత</title>
+<meta name="claude:search" content="A Telugu Bhagavad Gita app for daily listening. It plays one sloka a day in Sanskrit, then explains it aloud in Telugu, over a painting of Krishna and Arjuna. A second screen has an animated talking Krishna who answers spoken or typed doubts in Telugu, typed in Telugu or English letters, with Gita verses. Also: Gita audio, sloka of the day, ask Krishna.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#140c08">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="భగవద్గీత">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<p id="owner" lang="en"></p>
+<main id="listen">
+  <section class="field">
+    <div class="scene"><img src="art/arjuna.jpg" width="1100" height="1309" alt="కురుక్షేత్రంలో శ్రీకృష్ణుడు అర్జునునికి ఉపదేశిస్తున్నాడు"><i class="glow"></i></div>
+    <h1 id="heading" data-live>నేటి శ్లోకం</h1>
+    <p id="where" data-live>అధ్యాయం 1</p>
+    <button id="play" type="button" data-live><svg viewBox="0 0 24 24" aria-hidden="true"><path id="playicon" d="M8 5v14l11-7z"/></svg></button>
+    <div class="parts" aria-hidden="true">
+      <div><i id="barS"></i><span id="labS">శ్లోకం</span></div><div><i id="barT"></i><span id="labT">అర్థం</span></div>
+    </div>
+    <p id="status" data-live role="status"></p>
+    <div class="controls">
+      <button id="prev" type="button">ముందుది</button>
+      <button id="repeat" type="button" aria-pressed="false">మళ్లీ మళ్లీ</button>
+      <button id="slow" type="button" aria-pressed="false">నెమ్మదిగా</button>
+      <button id="next" type="button">తర్వాతది</button>
+    </div>
+  </section>
+  <section class="sheet">
+    <div id="sloka" lang="sa-Telu"></div>
+    <h2>అర్థం</h2>
+    <p id="meaning"></p>
+    <h2>అధ్యాయం 1: అర్జున విషాద యోగం</h2>
+    <button id="goToday" type="button" hidden>నేటి శ్లోకానికి వెళ్లండి</button>
+    <div id="list"></div>
+    <button id="download" type="button" hidden>ఇంటర్నెట్ లేకుండా వినడానికి భద్రపరచండి</button>
+    <p class="note">2 నుండి 18 అధ్యాయాలు త్వరలో వస్తాయి.</p>
+  </section>
+</main>
+
+<main id="krishna" hidden>
+  <section class="field stage">
+    <canvas id="figure" role="img" aria-label="మాట్లాడే శ్రీకృష్ణుడు"></canvas>
+  </section>
+  <section class="sheet">
+    <h1>మీ సందేహం అడగండి</h1>
+    <div id="chat" data-live aria-live="polite"></div>
+    <button id="mic" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15a4 4 0 0 0 4-4V6a4 4 0 0 0-8 0v5a4 4 0 0 0 4 4zm7-4a7 7 0 0 1-6 6.9V22h-2v-4.1A7 7 0 0 1 5 11h2a5 5 0 0 0 10 0z"/></svg><span id="micText" data-live>మాట్లాడి అడగండి</span></button>
+    <form id="ask">
+      <textarea id="doubt" rows="2" maxlength="600" placeholder="తెలుగులో లేదా Telugu in English లో రాయండి" aria-label="మీ సందేహం"></textarea>
+      <button id="send" type="submit">అడగండి</button>
+    </form>
+    <p id="askNote" data-live class="note"></p>
+    <div id="starters" data-live></div>
+    <p class="note">నవ్వుతున్న కృష్ణుని చిత్రం: ai.raasverse</p>
+  </section>
+</main>
+
+<button id="lang" type="button" data-live>EN</button>
+<button id="flute" type="button" aria-label="వేణుగానం" aria-pressed="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.2 18.6 18.6 3.2l2.2 2.2L5.4 20.8z"/><g fill="#1d120c"><circle cx="9" cy="15" r=".9"/><circle cx="11.5" cy="12.5" r=".9"/><circle cx="14" cy="10" r=".9"/></g></svg></button>
+<nav>
+  <button type="button" data-view="listen" aria-current="page">వినండి</button>
+  <button type="button" data-view="krishna">కృష్ణుణ్ణి అడగండి</button>
+</nav>
+<script type="module" src="app.js"></script>
+</body>
+</html>
