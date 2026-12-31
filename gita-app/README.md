@@ -7,7 +7,7 @@ One sloka a day (Sanskrit, then Telugu meaning), and a second screen where Krish
 - To add a chapter: write `tools/chNN_explain.txt`, run `build.py`, and extend `app.js`, which plays chapter 1 only.
 - Tests: `node --test tests/*.test.mjs` and `node tests/e2e.cjs`
 
-`art/` and `icons/` are not in git: the pictures were supplied for family use and their owner is unknown. The app needs `art/krishna.jpg` (1119x1348), `art/smile.jpg` (835x1395, by ai.raasverse) and `art/arjuna.jpg`; face positions in `krishna.js` belong to those exact pictures.
+The pictures in `art/` and `icons/` were supplied by the family for this app; except `smile.jpg`, their owner is unknown, so do not reuse them. The app needs `art/krishna.jpg` (1119x1348), `art/smile.jpg` (835x1395, by ai.raasverse) and `art/arjuna.jpg`; face positions in `krishna.js` belong to those exact pictures.
 The Telugu meanings and Krishna's answers are newly written and should be read by someone who knows the Gita.
 
 ## Voices, names and word times

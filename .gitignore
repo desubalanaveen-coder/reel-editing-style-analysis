@@ -7,7 +7,5 @@ frames/
 reels/
 *.blend1
 
-gita-app/art/
-gita-app/icons/
-*.part
 __pycache__/
+*.part
