@@ -19,12 +19,14 @@ function called() {
   return { clip: known || partha, te: known ? known.c : myName || partha.c,
     en: !myName ? "Partha" : typedInEnglishLetters(myName) ? upper(myName) : upper(chatLetters(known ? known.n : myName)), silent: !!myName && !known };
 }
-function setName(text) {
+export const savedName = () => myName;
+export function setName(text) {
   myName = text.trim().slice(0, 40);
   try { if (myName) localStorage.setItem(NAME, myName); else localStorage.removeItem(NAME); } catch { /* private mode */ }
   nameLook();
 }
 function nameLook() {
+  if (!names) return; // the Krishna screen is not open yet
   const c = called();
   $("nameText").textContent = myName ? (english() ? `Hey ${c.en}` : `హే ${c.te}`) : tr("మీ పేరు చెప్పండి");
   $("nameNote").textContent = c.silent ? tr("ఈ పేరు ఇంకా రికార్డు చేయలేదు. అందుకే రాతలో మీ పేరు, గొంతులో 'పార్థా' వస్తుంది.") : "";

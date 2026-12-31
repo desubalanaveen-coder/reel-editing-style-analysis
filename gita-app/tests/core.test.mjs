@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { load, rollDay, finish, doneToday, localDay, matchDoubt, chatLetters, typedInEnglishLetters, wordAt, nameKey, findName, toldName } from "../core.js";
+import { load, rollDay, finish, doneToday, localDay, matchDoubt, chatLetters, typedInEnglishLetters, wordAt, nameKey, findName, toldName, reminder } from "../core.js";
 
 const T = 47, fresh = () => load(null, T);
 test("first day starts at sloka 1", () => {
@@ -84,4 +84,10 @@ test("a name is found however it is spelled", () => {
 test("telling a name is noticed, other sentences are not", () => {
   for (const [q, n] of [["నా పేరు వర్షిత", "వర్షిత"], ["naa peru Varshitha", "Varshitha"], ["Hi krishna, my name is Varshitha.", "Varshitha"], ["నా పేరు వర్షిత అండి", "వర్షిత"], ["నన్ను అఖిల అని పిలువు", "అఖిల"], ["call me Akhila", "Akhila"]]) assert.equal(toldName(q), n, q);
   for (const q of ["నా పేరు ఏమిటి", "naa peru enti", "నాకు కోపం వస్తోంది", "i am sad", "what is my name"]) assert.equal(toldName(q), null, q);
+});
+test("the daily reminder: 9 in the morning, by name, valid calendar lines", () => {
+  const make = (h, title = "హే వర్షిత; a, b\nBEGIN:X") => reminder({ title, link: "https://x.test/gita/", now: new Date(2026, 11, 31, h) });
+  assert.match(make(8), /DTSTART:20261231T090000\r\n/); assert.match(make(9), /DTSTART:20270101T090000\r\n/); assert.match(make(20), /RRULE:FREQ=DAILY\r\n/); assert.match(make(8), /TRIGGER:PT0M\r\n/);
+  const t = make(8); for (const l of t.split("\r\n")) assert.ok(new TextEncoder().encode(l).length <= 75, l);
+  assert.ok(t.replace(/\r\n /g, "").includes("SUMMARY:హే వర్షిత\\; a\\, b BEGIN:X\r\n")); assert.doesNotMatch(t, /\r\nBEGIN:X/);
 });

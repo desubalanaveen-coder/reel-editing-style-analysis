@@ -101,3 +101,17 @@ export function toldName(q) {
   const w = m[1].split(" ").filter(x => !/^(అండి|అండీ|అని|andi|andee|ani|krishna garu)$/i.test(x)).slice(0, 2);
   return !w.length || /^(ఏమిటి|ఏంటి|ఏమి|ఏం|చెప్పు|తెలుసా|enti|emiti|em|cheppu|telusa|what)/i.test(w[0]) ? null : w.join(" ");
 }
+
+/** A calendar file that alerts every morning at 9 by the phone's own clock, starting with the next 9 o'clock. */
+export function reminder({ title, link, now = new Date() }) {
+  const d = new Date(now); if (d.getHours() >= 9) d.setDate(d.getDate() + 1);
+  const day = localDay(d).replace(/-/g, ""), safe = t => t.replace(/[\r\n]+/g, " ").replace(/[\\;,]/g, "\\$&");
+  const fold = line => { // calendar lines may be at most 75 bytes long
+    let out = "", size = 0;
+    for (const c of line) { const n = new TextEncoder().encode(c).length; if (size + n > 74) { out += "\r\n "; size = 1; } out += c; size += n; }
+    return out;
+  };
+  return ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Daily Gita//EN", "CALSCALE:GREGORIAN", "METHOD:PUBLISH", "BEGIN:VEVENT", "UID:daily-sloka@gita-app",
+    `DTSTAMP:${now.toISOString().replace(/[-:]|\.\d+/g, "")}`, `DTSTART:${day}T090000`, `DTEND:${day}T091000`, "RRULE:FREQ=DAILY", "TRANSP:TRANSPARENT",
+    `SUMMARY:${safe(title)}`, `DESCRIPTION:${safe(link)}`, `URL:${link}`, "BEGIN:VALARM", "ACTION:DISPLAY", `DESCRIPTION:${safe(title)}`, "TRIGGER:PT0M", "END:VALARM", "END:VEVENT", "END:VCALENDAR", ""].map(fold).join("\r\n");
+}

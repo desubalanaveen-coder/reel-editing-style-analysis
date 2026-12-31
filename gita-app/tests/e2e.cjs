@@ -138,6 +138,13 @@ const T = {
     const p = await open({}, () => { window.SpeechRecognition = undefined; window.webkitSpeechRecognition = class { start() {} stop() {} }; });
     await p.click("[data-view=krishna]"); await p.waitForSelector("#send:enabled"); await p.click("#mic"); await p.waitForFunction(() => document.querySelector("#micText").textContent.includes("కీబోర్డ్"), null, { timeout: 12000 }); return p;
   },
+  async "daily 9 o'clock reminder uses the name and remembers it"() {
+    const p = await open({ english: true }); await p.click("#remind"); await p.fill("#remindName", " Akhila "); if (OUT) await p.screenshot({ path: `${OUT}/remind.png`, fullPage: true });
+    const [d] = await Promise.all([p.waitForEvent("download"), p.click("#remindForm button")]); assert.equal(d.suggestedFilename(), "daily-sloka.ics");
+    const t = fs.readFileSync(await d.path(), "utf8"); assert.match(t, /SUMMARY:Hey Akhila\\, listen to today's sloka/); assert.match(t, /T090000/); assert.match(await p.textContent("#remindNote"), /Add/);
+    await p.reload(); await p.waitForSelector("#list button"); await p.click("#remind"); assert.equal(await p.inputValue("#remindName"), "Akhila");
+    await p.click("[data-view=krishna]"); await p.waitForFunction(() => document.querySelector("#nameText").textContent === "Hey Akhila"); return p;
+  },
   async "without a usable mic, keyboard speech is sent by itself"() {
     const p = await open({}, () => { window.SpeechRecognition = undefined; window.webkitSpeechRecognition = class { start() { setTimeout(() => this.onerror?.({ error: "not-allowed" }), 50); setTimeout(() => this.onend?.(), 60); } stop() {} }; });
     await p.click("[data-view=krishna]"); await p.waitForSelector("#send:enabled"); await p.click("#mic"); await p.waitForFunction(() => document.querySelector("#micText").textContent.includes("కీబోర్డ్"));

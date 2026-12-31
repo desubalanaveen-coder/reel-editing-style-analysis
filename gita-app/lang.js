@@ -35,6 +35,8 @@ const EN = {
   "ఇంటర్నెట్ సమాధానాలు: ఆన్": "Online answers: on", "ఇంటర్నెట్ సమాధానాలు: ఆఫ్": "Online answers: off", "మీ Gemini కీ": "Your Gemini key", "చూస్తున్నాం…": "Checking…",
   "ఈ కీ పని చేయలేదు. సరిగ్గా కాపీ చేసి మళ్లీ పెట్టండి.": "This key didn't work. Copy it again and paste it here.", "ఇంటర్నెట్ చూసి మళ్లీ ప్రయత్నించండి.": "Check your internet and try again.",
   "Google AI Studio లో ఉచిత కీ తీసుకుని ఇక్కడ పెట్టండి. అది ఈ ఫోన్‌లోనే ఉంటుంది. ఆన్ చేస్తే మీ ప్రశ్న, మీ గొంతు Google కు వెళ్తాయి; వాళ్లు వాటిని చూడవచ్చు. చాలా వ్యక్తిగతమైన విషయాలు అడగకండి. ఆఫ్ చేయడానికి ఖాళీగా ఉంచి 'సరే' నొక్కండి.": "Get a free key from Google AI Studio and paste it here. It stays on this phone. When this is on, your question and voice go to Google, and people there may read them, so don't share very private things. To turn it off, leave it empty and tap OK.",
+  "రోజూ ఉదయం 9 గంటలకు గుర్తు చేయండి": "Remind me every day at 9 AM", "హే {}, నేటి శ్లోకం వినండి": "Hey {}, listen to today's sloka", "నేటి శ్లోకం వినండి": "Listen to today's sloka",
+  "తెరుచుకున్న క్యాలెండర్‌లో 'Add' నొక్కండి. ఆ తర్వాత రోజూ ఉదయం 9 గంటలకు గుర్తు చేస్తుంది.": "Tap 'Add' in the calendar that opens. It will then remind you every day at 9 AM.",
 };
 const KEY = "gita.lang";
 let lang = "en"; // English first; Telugu if chosen

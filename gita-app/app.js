@@ -1,5 +1,5 @@
-import { chatLetters, wordAt, load, rollDay, finish, doneToday, localDay } from "./core.js";
-import { leave, retell, startAsk, stopSpeaking } from "./ask.js";
+import { chatLetters, wordAt, load, rollDay, finish, doneToday, localDay, reminder } from "./core.js";
+import { leave, retell, savedName, setName, startAsk, stopSpeaking } from "./ask.js";
 import { page, switchLanguage, tr } from "./lang.js";
 import { cosmos } from "./cosmos.js";
 import { flute, fluteButton } from "./flute.js";
@@ -178,6 +178,16 @@ cosmos($("cosmos"));
 fluteButton($("flute"));
 page(document.body);
 const langFace = () => { const en = document.documentElement.lang === "en"; $("lang").textContent = en ? "తె" : "EN"; $("lang").setAttribute("aria-label", en ? "తెలుగులోకి మార్చండి" : "Change to English"); };
+// A web app cannot wake itself without a server, so the phone's own calendar gives the daily alert.
+$("remind").hidden = window !== window.top; // files cannot be saved from inside another site
+$("remind").onclick = () => { $("remindForm").hidden = !$("remindForm").hidden; $("remindName").value = savedName(); $("remindNote").textContent = ""; };
+$("remindForm").onsubmit = e => {
+  e.preventDefault(); setName($("remindName").value); $("remindName").blur();
+  const title = savedName() ? tr("హే {}, నేటి శ్లోకం వినండి", savedName()) : tr("నేటి శ్లోకం వినండి");
+  const url = URL.createObjectURL(new Blob([reminder({ title, link: location.origin + location.pathname })], { type: "text/calendar" })), a = document.createElement("a");
+  a.href = url; a.download = "daily-sloka.ics"; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 60000);
+  $("remindForm").hidden = true; $("remindNote").textContent = tr("తెరుచుకున్న క్యాలెండర్‌లో 'Add' నొక్కండి. ఆ తర్వాత రోజూ ఉదయం 9 గంటలకు గుర్తు చేస్తుంది.");
+};
 $("lang").onclick = () => { switchLanguage(); langFace(); if (verses) { status(""); draw(); savedLabel(); } retell(); };
 langFace();
 $("play").onclick = () => (wanted ? pause() : play());

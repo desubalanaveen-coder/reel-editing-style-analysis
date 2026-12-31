@@ -13,5 +13,6 @@ The Telugu meanings and Krishna's answers are newly written and should be read b
 ## Voices, names and word times
 - `python tools/build.py 1 verse.json` records the meanings and their word times; `python tools/align.py 1 MODEL_FOLDER` finds when each chanted word is sung. Run build.py again after align.py.
 - `python tools/doubts.py` records Krishna's answers (`again` records over existing ones).
+- The daily 9 AM reminder is a calendar file made on the phone (`reminder` in `core.js`), because a web app cannot wake itself without a server.
 - To add a name: put it in `tools/names.txt`, then `python tools/names.py`.
 - Online answers (`online.js`) are off until someone pastes their own Gemini API key in the app. The key stays in that phone's storage. Without a key nothing is sent out; `tests/content.test.mjs` checks this. Doubts that match the distress words are always answered from the phone.
