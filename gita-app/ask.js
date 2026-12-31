@@ -151,7 +151,7 @@ function topics() {
   if (!all) $("starters").append(button(tr("మరిన్ని సందేహాలు"), () => { all = true; topics(); }));
 }
 
-const keyLook = text => { $("keyText").textContent = tr(online.hasKey() ? "ఇంటర్నెట్ సమాధానాలు: ఆన్" : "ఇంటర్నెట్ సమాధానాలు: ఆఫ్"); $("keyNote").textContent = text ? tr(text) : ""; };
+const keyLook = text => { $("key").hidden = self !== top; /* shown inside another site, outside answers are blocked */ $("keyText").textContent = tr(online.hasKey() ? "ఇంటర్నెట్ సమాధానాలు: ఆన్" : "ఇంటర్నెట్ సమాధానాలు: ఆఫ్"); $("keyNote").textContent = text ? tr(text) : ""; };
 
 /* Speaking a doubt. The best way differs by phone, so try in this order:
    a recording for the online answer (if there is a key), the phone's own speech recognition, then the keyboard's mic. */
