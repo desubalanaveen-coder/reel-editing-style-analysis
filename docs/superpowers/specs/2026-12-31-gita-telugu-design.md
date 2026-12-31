@@ -20,3 +20,4 @@
 - Second picture (smiling Krishna, credited to ai.raasverse) for gentle and joyful answers; the cosmic one for sorrow, fear and firmness.
 - Doubts can be spoken: dictation, browser speech recognition, or the keyboard's mic with automatic sending.
 - Quiet flute, silent while listening to the person, with an off button. Interface in Telugu or English. The family's name small at the top (`#owner` in index.html; left empty in this public copy).
+- Krishna begins every reply with "హే పార్థా". Slow cosmic night sky behind every screen, with 11:11 at the top middle.

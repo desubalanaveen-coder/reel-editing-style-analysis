@@ -14,7 +14,7 @@ const EN = {
   "తెలుగులో లేదా Telugu in English లో రాయండి": "Type in Telugu, English or Telugu in English letters", "మీ సందేహం": "Your doubt", "అడగండి": "Ask", "మరిన్ని సందేహాలు": "More doubts",
   "ఆలోచిస్తున్నాను…": "Thinking…", "మళ్లీ వినండి": "Hear again", "గొంతు రాలేదు. మళ్లీ నొక్కండి": "No voice came. Tap again", "14416 కు ఫోన్ చేయండి": "Call 14416", "భగవద్గీత {}": "Bhagavad Gita {}",
   "సమాధానం రాలేదు. మళ్లీ అడగండి.": "No answer came. Please ask again.", "తెరవలేకపోయాం. మళ్లీ ప్రయత్నించండి.": "Couldn't open. Try again.",
-  "మిత్రమా, ఈ ప్రశ్నకు సరైన సమాధానం ఇక్కడ భద్రపరచలేదు. వేరే మాటల్లో అడుగు, లేదా కింద ఉన్న సందేహాల్లో ఒకటి ఎంచుకో.": "Friend, I don't have a good stored answer to that. Ask in other words, or choose one of the doubts below.",
+  "హే పార్థా, ఈ ప్రశ్నకు సరైన సమాధానం ఇక్కడ భద్రపరచలేదు. వేరే మాటల్లో అడుగు, లేదా కింద ఉన్న సందేహాల్లో ఒకటి ఎంచుకో.": "Hey Partha, I don't have a good stored answer to that. Ask in other words, or choose one of the doubts below.",
   "కొత్త ప్రశ్నలకు సమాధానాలను గీత ఆధారంగా AI తయారుచేస్తుంది. పొరపాట్లు ఉండవచ్చు.": "Answers to new questions are written by AI from the Gita. They can contain mistakes.",
   "నవ్వుతున్న కృష్ణుని చిత్రం: ai.raasverse": "Picture of smiling Krishna: ai.raasverse", "వేణుగానం": "Flute music",
   "కురుక్షేత్రంలో శ్రీకృష్ణుడు అర్జునునికి ఉపదేశిస్తున్నాడు": "Krishna teaching Arjuna at Kurukshetra", "మాట్లాడే శ్రీకృష్ణుడు": "Krishna speaking",

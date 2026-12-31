@@ -56,17 +56,24 @@ def finish(src, dst):
 async def main():
     slokas = json.load(open(APP / "data/slokas.json"))
     folder = APP / "audio/krishna"; folder.mkdir(parents=True, exist_ok=True)
-    out = []
-    with tempfile.TemporaryDirectory() as tmp:
-        for line in (APP / "tools/doubts.txt").read_text().splitlines():
-            if not line or line[0] == "#": continue
-            id, mood, q, keys, refs, answer = line.split("|")
-            refs = refs.split(","); assert all(r in slokas for r in refs), id
-            mp3 = folder / f"{id}.mp3"
-            if not mp3.exists():
+    out, gate = [], asyncio.Semaphore(4)
+
+    async def record(answer, mp3):
+        async with gate:
+            with tempfile.TemporaryDirectory() as tmp:
                 await speak(answer, "te-IN-MohanNeural", mp3, tmp, finish, rate="-17%", pitch="-16Hz")
-            out.append({"id": id, "mood": mood, "q": q, "keys": keys.split(","), "refs": refs, "answer": answer,
-                        "lips": mp3.with_suffix(".lips").read_text()})
+
+    rows = []
+    for line in (APP / "tools/doubts.txt").read_text().splitlines():
+        if not line or line[0] == "#": continue
+        id, mood, q, keys, refs, answer = line.split("|")
+        refs = refs.split(","); assert all(r in slokas for r in refs), id
+        mp3 = folder / f"{id}.mp3"
+        rows.append((id, mood, q, keys, refs, answer, mp3))
+    await asyncio.gather(*(record(r[5], r[6]) for r in rows if not r[6].exists()))
+    for id, mood, q, keys, refs, answer, mp3 in rows:
+        out.append({"id": id, "mood": mood, "q": q, "keys": keys.split(","), "refs": refs, "answer": answer,
+                    "lips": mp3.with_suffix(".lips").read_text()})
     (APP / "data/doubts.json").write_text("[\n" + ",\n".join(json.dumps(d, ensure_ascii=False) for d in out) + "\n]\n")
 
 asyncio.run(main())

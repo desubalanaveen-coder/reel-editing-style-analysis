@@ -42,7 +42,7 @@ test("day is the phone's own date", () =>
 test("reply keeps only real slokas", () => {
   const S = { "2.47": [], "6.5": [], "3.1": [] };
   assert.deepEqual(cleanReply({ answer: " a ", refs: ["2.47", "99.1", "2.47", "toString", "6.5", "3.1"] }, S),
-    { answer: "a", refs: ["2.47", "6.5"], mood: "gentle" });
+    { answer: "హే పార్థా, a", refs: ["2.47", "6.5"], mood: "gentle" });
   assert.deepEqual(cleanReply({ answer: "a", refs: null }, S).refs, []);
   assert.throws(() => cleanReply({ answer: "  " }, S)); assert.throws(() => cleanReply(null, S));
 });
@@ -79,4 +79,10 @@ test("chat letters", () => {
   assert.equal(chatLetters("మిత్రమా, కోపం వచ్చింది. జ్ఞానం ఉంది."), "Mitrama, kopam vachindi. Gnaanam undi.");
   assert.ok(typedInEnglishLetters("naku badha") && !typedInEnglishLetters("నాకు tension") && !typedInEnglishLetters("123"));
   for (const d of D) assert.doesNotMatch(chatLetters(d.answer), /[\u0c00-\u0c7f]/, d.id);
+});
+
+test("Krishna always begins with హే పార్థా, exactly once", () => {
+  for (const a of ["భయపడకు.", "మిత్రమా, భయపడకు.", "హే పార్థా, భయపడకు.", "హే పార్థా! భయపడకు.", "పార్థా, భయపడకు."]) assert.equal(cleanReply({ answer: a }, {}).answer, "హే పార్థా, భయపడకు.");
+  for (const d of D) assert.ok(d.answer.startsWith("హే పార్థా, ") && !d.answer.includes("మిత్రమా"), d.id);
+  assert.equal(chatLetters("హే పార్థా, కోపం"), "Hey Partha, kopam");
 });

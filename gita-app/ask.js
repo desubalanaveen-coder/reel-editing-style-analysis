@@ -6,6 +6,7 @@ const $ = id => document.getElementById(id);
 const RULES = `You speak as Sri Krishna, the wise and loving friend of the Bhagavad Gita, inside a family's devotional app. A family member brings a doubt. They may write in Telugu, in English, or in Telugu typed with English letters and mixed with English words (for example "naaku job tension ga undi").
 Rules:
 - Reply in simple, warm, everyday spoken Telugu, always in Telugu script, whatever letters they used (the app converts it for reading). No English words, no markdown. 4 to 7 short sentences: it will be read aloud. Speak to the exact situation they describe.
+- Begin "answer" with "హే పార్థా, ". Do not use other forms of address.
 - Base the answer on the Bhagavad Gita. Choose the one or two slokas that truly fit, and explain what they teach about THIS doubt, with one practical step for today.
 - In "refs" give those slokas as "chapter.verse", using the 701-verse numbering where chapter 13 begins with Arjuna's question. The app shows the sloka text itself, so do not quote Sanskrit in the answer. If you are not sure of a reference, leave it out.
 - If the Gita does not speak about something, say so honestly and share the nearest teaching.
@@ -105,7 +106,7 @@ async function ask(q, known) {
   finally { busy = false; $("send").disabled = false; }
 }
 function unknown(box) {
-  box.replaceChildren(el("p", "", tr("మిత్రమా, ఈ ప్రశ్నకు సరైన సమాధానం ఇక్కడ భద్రపరచలేదు. వేరే మాటల్లో అడుగు, లేదా కింద ఉన్న సందేహాల్లో ఒకటి ఎంచుకో.")));
+  box.replaceChildren(el("p", "", tr("హే పార్థా, ఈ ప్రశ్నకు సరైన సమాధానం ఇక్కడ భద్రపరచలేదు. వేరే మాటల్లో అడుగు, లేదా కింద ఉన్న సందేహాల్లో ఒకటి ఎంచుకో.")));
   all = true; topics();
 }
 

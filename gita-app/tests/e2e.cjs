@@ -63,8 +63,8 @@ const T = {
     await p.waitForSelector("#figure[data-ready]"); await p.waitForSelector("#send:enabled");
     await p.fill("#doubt", "naaku chala kopam vastundi"); await p.click("#send"); await playing(p, 0);
     assert.equal(await src(p, 0), "krishna/anger.mp3"); assert.equal(await p.getAttribute("#figure", "data-speaking"), "true");
-    assert.match(await p.textContent(".him"), /భగవద్గీత 2.62/); assert.match(await p.textContent(".him > p"), /^Mitrama, kopam/);
-    await p.click("text=తెలుగు అక్షరాల్లో"); assert.match(await p.textContent(".him > p"), /^మిత్రమా/);
+    assert.match(await p.textContent(".him"), /భగవద్గీత 2.62/); assert.match(await p.textContent(".him > p"), /^Hey Partha, kopam/);
+    await p.click("text=తెలుగు అక్షరాల్లో"); assert.match(await p.textContent(".him > p"), /^హే పార్థా/);
     await p.waitForFunction(() => document.querySelector("#figure").dataset.scene === "smile"); assert.equal(await p.getAttribute("#flute", "data-level"), "0.17"); await p.waitForSelector("#flute[data-ready]");
     await p.click("#flute"); assert.equal(await p.getAttribute("#flute", "data-level"), "0"); await p.click("#flute");
     if (OUT) for (let i = 0; i < 4; i++) { await p.waitForTimeout(900); await p.locator(".stage").screenshot({ path: `${OUT}/talk${i}.png` }); }
@@ -113,7 +113,7 @@ const T = {
     const left = v => p.evaluate(v => { document.querySelectorAll("#sloka,#meaning,#lang,.verse,.him > p").forEach(e => e.dataset.skip = 1); const out = []; const w = document.createTreeWalker(document.getElementById(v), NodeFilter.SHOW_TEXT);
       for (let n; (n = w.nextNode());) if (/[\u0c00-\u0c7f]/.test(n.data) && !n.parentElement.closest("[data-skip]")) out.push(n.data); return out; }, v);
     await p.click("text=More doubts"); assert.deepEqual(await left("krishna"), []); assert.deepEqual(await left("listen"), []);
-    await p.click("text=How do I meditate?"); await playing(p, 0); assert.equal(await src(p, 0), "krishna/meditate.mp3"); assert.match(await p.textContent(".him > p"), /^Mitrama/);
+    await p.click("text=How do I meditate?"); await playing(p, 0); assert.equal(await src(p, 0), "krishna/meditate.mp3"); assert.match(await p.textContent(".him > p"), /^Hey Partha/);
     await p.reload(); await p.waitForSelector("#list button"); assert.equal(await p.textContent("#heading"), "Today's sloka"); assert.match(await p.textContent("#sloka"), /ధర్మక్షేత్రే/);
     if (OUT) await p.screenshot({ path: `${OUT}/en.png` }); for (const v of ["krishna", "listen"]) { await p.click(`[data-view=${v}]`); assert.equal(await p.evaluate(() => [...document.querySelectorAll("button")].filter(b => b.offsetWidth && b.scrollWidth > b.clientWidth + 1).length), 0); }
     await p.click("#lang"); assert.equal(await p.textContent("#heading"), "నేటి శ్లోకం"); assert.equal(await p.textContent("#next"), "తర్వాతది"); return p;

@@ -27,9 +27,14 @@ export const finish = (s, i) => (i === s.next ? { ...s, next: i + 1 } : s);
 export const doneToday = s => s.next > s.today;
 
 /** Check Claude's reply before showing it. Only references to real slokas survive. */
+export const HEY = "హే పార్థా, ";
+/** Krishna always begins the same way, whatever opening the AI chose. */
+const greet = a => HEY + a.replace(/^((హే|ఓ|ప్రియమైన|మిత్రమా|పార్థా|అర్జునా)[\s,.!…]+)+(?=\S)/, "");
+
 export function cleanReply(v, slokas) {
-  const answer = typeof v?.answer === "string" ? v.answer.trim() : "";
-  if (!answer) throw new Error("empty reply");
+  const said = typeof v?.answer === "string" ? v.answer.trim() : "";
+  if (!said) throw new Error("empty reply");
+  const answer = greet(said);
   const refs = (Array.isArray(v.refs) ? v.refs : [])
     .map(r => String(r).trim()).filter((r, i, a) => Object.hasOwn(slokas, r) && a.indexOf(r) === i);
   return { answer, refs: refs.slice(0, 2), mood: ["joy", "tender", "firm"].includes(v.mood) ? v.mood : "gentle" };
@@ -53,7 +58,7 @@ const SIGN = { "ా": "aa", "ి": "i", "ీ": "ee", "ు": "u", "ూ": "oo", "�
 
 /** Telugu written the way people type it in chat: కోపం వచ్చింది -> kopam vachindi */
 export function chatLetters(text) {
-  const t = text.normalize("NFC").replace(/[\u200b-\u200d]/g, "").replace(/జ్ఞ/g, "గ్న");
+  const t = text.normalize("NFC").replace(/[\u200b-\u200d]/g, "").replace(/జ్ఞ/g, "గ్న").replace(/హే పార్థా/g, "Hey Partha");
   let out = "";
   for (let i = 0; i < t.length; i++) {
     const c = t[i], n = t[i + 1];
