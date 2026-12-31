@@ -1,6 +1,6 @@
-const SHELL = "gita-shell-1", AUDIO = "gita-audio-1";
-const FILES = ["./", "index.html", "app.css", "app.js", "core.js", "ask.js", "krishna.js", "flute.js", "lang.js", "manifest.webmanifest",
-  "data/ch01.json", "data/slokas.json", "data/doubts.json", "art/krishna.jpg", "art/smile.jpg", "art/arjuna.jpg",
+const SHELL = "gita-shell-2", AUDIO = "gita-audio-1";
+const FILES = ["./", "index.html", "app.css", "app.js", "core.js", "ask.js", "krishna.js", "flute.js", "lang.js", "cosmos.js", "manifest.webmanifest",
+  "data/ch01.json", "data/slokas.json", "data/doubts.json", "data/names.json", "art/krishna.jpg", "art/smile.jpg", "art/arjuna.jpg",
   "fonts/serif-te-600.woff2", "fonts/sans-te-400.woff2", "fonts/sans-te-700.woff2", "fonts/sans-la-400.woff2", "fonts/sans-la-700.woff2",
   "icons/icon-180.png", "icons/icon-192.png", "icons/icon-512.png"];
 self.addEventListener("install", e => e.waitUntil(

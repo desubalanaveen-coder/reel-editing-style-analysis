@@ -26,51 +26,29 @@ export function rollDay(s, day, total) {
 export const finish = (s, i) => (i === s.next ? { ...s, next: i + 1 } : s);
 export const doneToday = s => s.next > s.today;
 
-/** Check Claude's reply before showing it. Only references to real slokas survive. */
-export const HEY = "హే పార్థా, ";
-/** Krishna always begins the same way, whatever opening the AI chose. */
-const greet = a => HEY + a.replace(/^((హే|ఓ|ప్రియమైన|మిత్రమా|పార్థా|అర్జునా)[\s,.!…]+)+(?=\S)/, "");
-
-export function cleanReply(v, slokas) {
-  const said = typeof v?.answer === "string" ? v.answer.trim() : "";
-  if (!said) throw new Error("empty reply");
-  const answer = greet(said);
-  const refs = (Array.isArray(v.refs) ? v.refs : [])
-    .map(r => String(r).trim()).filter((r, i, a) => Object.hasOwn(slokas, r) && a.indexOf(r) === i);
-  return { answer, refs: refs.slice(0, 2), mood: ["joy", "tender", "firm"].includes(v.mood) ? v.mood : "gentle" };
-}
-
-/** Speech is limited to 2000 characters, and short pieces start sooner. */
-export function sentences(text, max = 220) {
-  const out = [];
-  for (const p of text.match(/[^.!?।\n]+[.!?।]*\s*/g) ?? []) {
-    const last = out.at(-1);
-    if (last && last.length + p.length <= max) out[out.length - 1] += p;
-    else out.push(p);
-  }
-  return out.map(x => x.trim()).filter(Boolean);
-}
 
 const CONS = { క: "k", ఖ: "kh", గ: "g", ఘ: "gh", ఙ: "n", చ: "ch", ఛ: "ch", జ: "j", ఝ: "jh", ఞ: "n", ట: "t", ఠ: "th", డ: "d", ఢ: "dh", ణ: "n",
   త: "t", థ: "th", ద: "d", ధ: "dh", న: "n", ప: "p", ఫ: "f", బ: "b", భ: "bh", మ: "m", య: "y", ర: "r", ఱ: "r", ల: "l", ళ: "l", వ: "v", శ: "sh", ష: "sh", స: "s", హ: "h" };
 const VOWEL = { అ: "a", ఆ: "aa", ఇ: "i", ఈ: "ee", ఉ: "u", ఊ: "oo", ఋ: "ru", ఎ: "e", ఏ: "e", ఐ: "ai", ఒ: "o", ఓ: "o", ఔ: "au" };
-const SIGN = { "ా": "aa", "ి": "i", "ీ": "ee", "ు": "u", "ూ": "oo", "ృ": "ru", "ె": "e", "ే": "e", "ై": "ai", "ొ": "o", "ో": "o", "ౌ": "au" };
+const SIGN = { "ా": "aa", "ి": "i", "ీ": "ee", "ు": "u", "ూ": "oo", "ృ": "ru", "ౄ": "roo", "ె": "e", "ే": "e", "ై": "ai", "ొ": "o", "ో": "o", "ౌ": "au" };
 
 /** Telugu written the way people type it in chat: కోపం వచ్చింది -> kopam vachindi */
 export function chatLetters(text) {
-  const t = text.normalize("NFC").replace(/[\u200b-\u200d]/g, "").replace(/జ్ఞ/g, "గ్న").replace(/హే పార్థా/g, "Hey Partha");
+  const t = text.normalize("NFC").replace(/[\u200b-\u200d]/g, "").replace(/జ్ఞ/g, "గ్న").replace(/హే పార్థా/g, "Hey Partha").replace(/ఽ/g, "'")
+    .replace(/(?<=[\u0c00-\u0c7f]{3})ం(?=(తో|గా)(?![\u0c00-\u0c7f]))/g, "m"); // duhkhamto, siddhamga
   let out = "";
   for (let i = 0; i < t.length; i++) {
     const c = t[i], n = t[i + 1];
     if (CONS[c]) {
       out += CONS[c];
       if (SIGN[n]) { out += SIGN[n]; i++; } else if (n === "్") i++; else out += "a";
-    } else if (c === "ం") out += !n || !CONS[n] || "పఫబభమ".includes(n) ? "m" : "n";
+    } else if (c === "ం") out += !n || !CONS[n] || "పఫబభమయరలవశషసహ".includes(n) ? "m" : "n";
     else if (c === "ః") out += "h";
     else out += VOWEL[c] ?? c;
   }
-  return out.replace(/chch/g, "ch").replace(/shsh/g, "sh").replace(/aa(?![a-z])/g, "a")
-    .replace(/(^|[.!?]\s+)([a-z])/g, (_, a, b) => a + b.toUpperCase());
+  return out.replace(/chch/g, "ch").replace(/shsh/g, "sh").replace(/(?<=[a-z]{2})aa(?![a-z])/g, "a").replace(/krushn/g, "krishn")
+    .replace(/(^|[.!?]\s+)([a-z])/g, (_, a, b) => a + b.toUpperCase())
+    .replace(/\b(shreekrishn|krishn|arjun|sanjay|duryodhan|dhrutaraashtr|paandav|paandu|kaurav|bheeshm|dron|karn|bheem|hanumant|kurukshetr|dharmaraaj|yudhishthir|nakul|sahadev|drupad|abhimany|draupad|ashvatthaam|kunti|bhagavadg|geeta)/g, x => x[0].toUpperCase() + x.slice(1));
 }
 export const typedInEnglishLetters = q => !/[\u0c00-\u0c7f]/.test(q) && /[a-z]/i.test(q);
 
@@ -79,7 +57,7 @@ const plain = s => s.toLowerCase().replace(/w/g, "v").replace(/ee/g, "i").replac
 const words = q => " " + q.toLowerCase().normalize("NFC").replace(/[\u200b-\u200d.,!?;:"'()।-]/g, " ").replace(/\s+/g, " ").trim() + " ";
 
 // "Afraid of exams" is about exams: a feeling only decides when nothing more specific was said.
-const FEELINGS = ["sad", "fear", "worry", "peace"];
+const FEELINGS = ["sad", "fear", "worry", "peace"], POLITE = ["hello", "thanks"];
 
 /** Find the stored doubt closest to a question typed in Telugu, English, or Telugu in English letters. */
 export function matchDoubt(q, doubts) {
@@ -90,10 +68,36 @@ export function matchDoubt(q, doubts) {
     for (const k of d.keys) {
       const latin = /[a-z]/.test(k), whole = latin && k.length <= 4; // "sin" is not "since"
       const p = plain(latin ? k : chatLetters(k));
-      if (text.includes(` ${k}${whole ? " " : ""}`) || (!whole && p.length >= 4 && loose.includes(" " + p))) score = Math.max(score, p.length + (FEELINGS.includes(d.id) ? 0 : 100));
+      if (text.includes(` ${k}${whole ? " " : ""}`) || (!whole && p.length >= 4 && loose.includes(" " + p))) score = Math.max(score, POLITE.includes(d.id) ? 0.5 : p.length + (FEELINGS.includes(d.id) ? 0 : 100));
     }
     if (score && d.id === "crisis") return d;
     if (score > top) { top = score; best = d; }
   }
   return best;
+}
+
+/** Which word is being spoken: the last one that has started. -1 before the first. */
+export function wordAt(times, t) {
+  let k = -1;
+  for (let i = 0; i < times.length; i++) if (times[i] !== null && times[i] <= t) k = i;
+  return k;
+}
+
+/** Names are spelled many ways in English letters: Varshitha, Varshita, వర్షిత. */
+export const nameKey = s => plain(chatLetters(s.trim()).toLowerCase().replace(/x/g, "ks").replace(/[^a-z]/g, "").replace(/y$/, "i").replace(/o[uw]|aw/g, "au").replace(/a+yi/g, "ai"))
+  .replace(/([bcdfghjkpstv])ru/g, "$1ri");
+
+/** The recorded name for what someone typed: the whole name first, then any part of it. */
+export function findName(text, names) {
+  const by = k => k && names.find(n => nameKey(n.n) === k || nameKey(n.c) === k);
+  return by(nameKey(text)) ?? text.trim().split(/\s+/).map(w => w.length > 1 && by(nameKey(w))).find(Boolean) ?? null;
+}
+
+/** "నా పేరు వర్షిత", "naa peru Varshitha", "my name is Varshitha" -> the name, else null. */
+export function toldName(q) {
+  const t = q.normalize("NFC").replace(/[.,!?।"']/g, " ").replace(/\s+/g, " ").trim();
+  const m = t.match(/(?:^|\s)(?:నా పేరు|naa? peru|my name is|my name's|call me)\s+(.+)$/i) ?? t.match(/^(?:నన్ను|nannu)\s+(.+?)\s+(?:అని|ani)(?:\s|$)/i);
+  if (!m) return null;
+  const w = m[1].split(" ").filter(x => !/^(అండి|అండీ|అని|andi|andee|ani|krishna garu)$/i.test(x)).slice(0, 2);
+  return !w.length || /^(ఏమిటి|ఏంటి|ఏమి|ఏం|చెప్పు|తెలుసా|enti|emiti|em|cheppu|telusa|what)/i.test(w[0]) ? null : w.join(" ");
 }

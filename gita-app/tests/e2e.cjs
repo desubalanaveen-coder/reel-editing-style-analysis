@@ -10,15 +10,20 @@ const server = http.createServer((q, r) => {
   const a = +m[1], z = m[2] ? +m[2] : b.length - 1;
   r.writeHead(206, { ...h, "Content-Range": `bytes ${a}-${z}/${b.length}`, "Content-Length": z - a + 1 }).end(b.subarray(a, z + 1));
 });
+const says = async (p, f, name = "పార్థ") => { // first the name, then the answer
+  const id = JSON.parse(require("fs").readFileSync(__dirname + "/../data/names.json")).find(x => x.n === name).id;
+  await p.waitForFunction(id => heard.includes(`names/${id}`), id); await p.waitForFunction(f => sounds[0].src.endsWith(f) && !sounds[0].paused && sounds[0].currentTime > 0, f);
+};
 // sounds[0] is Krishna, sounds[1] is the sloka player
-const track = () => { window.sounds = []; const A = Audio; window.Audio = function (...a) { const x = new A(...a); sounds.push(x); return x; }; };
+const track = () => { window.sounds = []; window.heard = []; const A = Audio; window.Audio = function (...a) { const x = new A(...a); sounds.push(x); x.addEventListener("playing", () => heard.push(x.src.startsWith("blob:") ? "names/" + x.dataset.name : x.src.split("/audio/")[1])); return x; }; };
 const nearEnd = (p, i) => p.evaluate(async i => { const a = sounds[i]; while (!(a.duration > 0) || a.paused) await new Promise(r => setTimeout(r, 50)); a.currentTime = a.duration - 0.25; }, i);
 const src = (p, i = 1) => p.evaluate(i => sounds[i].src.split("/audio/")[1], i);
 const playing = (p, i = 1) => p.waitForFunction(i => { const a = sounds[i]; return !a.paused && a.currentTime > 0.05; }, i);
 
 let browser, url;
 async function open(opts = {}, init) {
-  const c = await browser.newContext({ ...devices["Pixel 7"], serviceWorkers: "block", ...opts }), p = await c.newPage(), errs = [];
+  const { english, ...o } = opts, c = await browser.newContext({ ...devices["Pixel 7"], serviceWorkers: "block", ...o }), p = await c.newPage(), errs = [];
+  if (!english) await p.addInitScript(() => { try { localStorage.getItem("gita.lang") ?? localStorage.setItem("gita.lang", "te"); } catch { /* blocked */ } });
   p.on("pageerror", e => errs.push(e.message)); await p.addInitScript(track); if (init) await p.addInitScript(init);
   await p.goto(url); await p.waitForSelector("#list button"); p.errs = errs; p.setDefaultTimeout(8000); return p;
 }
@@ -61,8 +66,8 @@ const T = {
     const p = await open(); await p.click("#play"); await playing(p);
     await p.click("[data-view=krishna]"); assert.equal(await p.evaluate(() => sounds[1].paused), true);
     await p.waitForSelector("#figure[data-ready]"); await p.waitForSelector("#send:enabled");
-    await p.fill("#doubt", "naaku chala kopam vastundi"); await p.click("#send"); await playing(p, 0);
-    assert.equal(await src(p, 0), "krishna/anger.mp3"); assert.equal(await p.getAttribute("#figure", "data-speaking"), "true");
+    await p.fill("#doubt", "naaku chala kopam vastundi"); await p.click("#send"); await says(p, "krishna/anger.mp3");
+    assert.equal(await p.getAttribute("#figure", "data-speaking"), "true");
     assert.match(await p.textContent(".him"), /భగవద్గీత 2.62/); assert.match(await p.textContent(".him > p"), /^Hey Partha, kopam/);
     await p.click("text=తెలుగు అక్షరాల్లో"); assert.match(await p.textContent(".him > p"), /^హే పార్థా/);
     await p.waitForFunction(() => document.querySelector("#figure").dataset.scene === "smile"); assert.equal(await p.getAttribute("#flute", "data-level"), "0.17"); await p.waitForSelector("#flute[data-ready]");
@@ -75,46 +80,66 @@ const T = {
     await p.fill("#doubt", "naku chanipovalani undi"); await p.click("#send"); assert.equal(await p.getAttribute(".call", "href"), "tel:14416");
     await p.waitForFunction(() => document.querySelector("#figure").dataset.mood === "tender");
     await p.fill("#doubt", "cricket score <img src=x onerror=alert(1)>"); await p.click("#send");
-    assert.match(await p.textContent(".him"), /భద్రపరచలేదు/); assert.equal(await p.locator("#chat img").count(), 0); assert.equal(await p.locator("#starters button").count(), 29); return p;
+    assert.match(await p.textContent(".him"), /naa daggara ippudu ledu/); assert.equal(await p.locator("#chat img").count(), 0); assert.equal(await p.locator("#starters button").count(), 54); return p;
   },
-  async "new questions go to AI when present, and fall back when it fails"() {
-    const p = await open({}, () => { window.asked = []; window.claude = { use: async n => n === "sample" ? { json: async i => { asked.push(i); if (window.fail) throw { code: "rate_limited" }; return { answer: "కొత్త సమాధానం.", refs: ["2.47", "50.1"], mood: "joy" }; } }
-      : { speak: async () => { await new Promise(r => setTimeout(r, 3000)); }, stop() {}, onState(f) { setTimeout(() => f({ state: "speaking" }), 30); return () => {}; } } }; });
-    await p.click("[data-view=krishna]"); await p.waitForSelector("#figure[data-ready]"); await p.waitForSelector("#send:enabled"); await p.waitForFunction(() => document.querySelector("#askNote").textContent.includes("AI"));
-    await p.fill("#doubt", "my boss shouts at me"); await p.click("#send"); await p.waitForSelector(".verse"); assert.equal(await p.locator(".verse").count(), 1);
-    await p.waitForFunction(() => document.querySelector("#figure").dataset.mood === "joy");
-    await p.evaluate(() => { window.fail = true; }); await p.fill("#doubt", "నాకు భయం"); await p.click("#send"); await playing(p, 0); assert.equal(await src(p, 0), "krishna/fear.mp3");
-    await p.fill("#doubt", "I want to die"); const n = await p.evaluate(() => asked.length); await p.click("#send"); await p.waitForSelector(".call"); assert.equal(await p.evaluate(() => asked.length), n); return p;
+  async "Krishna calls the listener by name, and remembers it"() {
+    const p = await open(); await p.click("[data-view=krishna]"); await p.waitForSelector("#send:enabled"); await p.click("#name"); await p.fill("#nameBox", "Varshitha"); await p.keyboard.press("Enter");
+    await says(p, "krishna/name.mp3", "వర్షిత"); assert.match(await p.textContent(".him > p"), /^హే వర్షితా, నీ పేరు/); assert.equal(await p.textContent("#nameText"), "హే వర్షితా");
+    await p.reload(); await p.waitForSelector("#list button"); await p.click("[data-view=krishna]"); await p.waitForSelector("#send:enabled");
+    await p.fill("#doubt", "naaku bhayam ga undi"); await p.click("#send"); await says(p, "krishna/fear.mp3", "వర్షిత"); assert.match(await p.textContent(".him > p"), /^Hey Varshitha, /);
+    await p.fill("#doubt", "naa peru Akhila"); await p.click("#send"); await says(p, "krishna/name.mp3", "అఖిల"); assert.match(await p.textContent(".him > p"), /^Hey Akhila, /);
+    if (OUT) await p.screenshot({ path: `${OUT}/name.png` });
+    await p.fill("#doubt", "my name is Zoya"); await p.click("#send"); await says(p, "krishna/name.mp3"); assert.match(await p.textContent(".him > p"), /^Hey Zoya, /); assert.match(await p.textContent("#nameNote"), /రికార్డు/);
+    await p.click("#name"); await p.fill("#nameBox", ""); await p.click("#nameForm button"); assert.match(await p.textContent(".him > p"), /^హే పార్థా, /); assert.equal(await p.textContent("#nameNote"), ""); return p;
+  },
+  async "nothing leaves the phone, even when Claude is there"() {
+    const p = await open({}, () => { window.touched = 0; window.claude = new Proxy({}, { get() { window.touched++; } }); }); const away = []; p.on("request", r => { if (!/^(data|blob):/.test(r.url()) && new URL(r.url()).hostname !== "localhost") away.push(r.url()); });
+    await p.click("[data-view=krishna]"); await p.waitForSelector("#send:enabled"); await p.fill("#doubt", "my boss shouts at me"); await p.click("#send"); await says(p, "krishna/office.mp3");
+    await p.fill("#doubt", "I want to die"); await p.click("#send"); await p.waitForSelector(".call"); assert.equal(await p.evaluate(() => touched), 0); assert.deepEqual(away, []); return p;
   },
   async "spoken doubt is sent by itself and answered aloud"() {
     const p = await open({}, () => { window.SpeechRecognition = undefined; window.webkitSpeechRecognition = class { start() { window.lang = this.lang; const say = (t, f) => this.onresult?.({ results: [Object.assign([{ transcript: t }], { isFinal: f })] });
       setTimeout(() => say("నాకు చాలా", false), 100); setTimeout(() => say("నాకు చాలా కోపం వస్తోంది", true), 300); } stop() {} }; });
     await p.click("[data-view=krishna]"); await p.waitForSelector("#send:enabled"); await p.click("#mic"); assert.match(await p.textContent("#micText"), /వింటున్నాను/); assert.equal(await p.getAttribute("#flute", "data-level"), "0");
-    await p.waitForSelector(".verse"); assert.equal(await p.evaluate(() => lang), "te-IN"); await playing(p, 0); assert.equal(await src(p, 0), "krishna/anger.mp3");
+    await p.waitForSelector(".verse"); assert.equal(await p.evaluate(() => lang), "te-IN"); await says(p, "krishna/anger.mp3");
     assert.match(await p.textContent("#micText"), /మాట్లాడి/); return p;
   },
   async "without a usable mic, keyboard speech is sent by itself"() {
     const p = await open({}, () => { window.SpeechRecognition = undefined; window.webkitSpeechRecognition = class { start() { setTimeout(() => this.onerror?.({ error: "not-allowed" }), 50); setTimeout(() => this.onend?.(), 60); } stop() {} }; });
     await p.click("[data-view=krishna]"); await p.waitForSelector("#send:enabled"); await p.click("#mic"); await p.waitForFunction(() => document.querySelector("#micText").textContent.includes("కీబోర్డ్"));
     assert.equal(await p.evaluate(() => document.activeElement.id), "doubt"); await p.keyboard.insertText("నాకు"); await p.waitForTimeout(600); await p.keyboard.insertText(" భయంగా ఉంది");
-    await p.waitForSelector(".verse"); await playing(p, 0); assert.equal(await src(p, 0), "krishna/fear.mp3");
+    await p.waitForSelector(".verse"); await says(p, "krishna/fear.mp3");
     await p.click("#mic"); await p.keyboard.insertText("కోపం"); await p.click("[data-view=listen]"); await p.waitForTimeout(2900); assert.equal(await p.evaluate(() => sounds[0].paused), true); return p;
   },
   async "everything works with no internet after saving"() {
-    const p = await open({ serviceWorkers: "allow" }); await p.waitForSelector("#download:not([hidden])"); await p.click("#download");
+    const p = await open({ serviceWorkers: "allow" }); await p.waitForSelector("#download:not([hidden])"); // saves by itself
     await p.waitForFunction(() => document.querySelector("#download").textContent.startsWith("భద్రపరచబడింది"), null, { timeout: 60000 });
     await p.context().setOffline(true); server.blocked = true; await p.reload(); await p.waitForSelector("#list button"); await p.waitForFunction(() => navigator.serviceWorker.controller);
     const r = await p.evaluate(async () => { const x = await fetch("audio/01/20t.mp3", { headers: { Range: "bytes=100-299" } }); return [x.status, (await x.arrayBuffer()).byteLength]; }); assert.deepEqual(r, [206, 200]);
     await p.click("#play"); await playing(p); await nearEnd(p, 1); await p.waitForFunction(() => sounds[1].src.includes("t.mp3")); await playing(p);
     await p.click("[data-view=krishna]"); await p.waitForSelector("#figure[data-ready]"); await p.waitForSelector("#starters button"); await p.locator("#starters button").nth(2).click(); await playing(p, 0); return p;
   },
+  async "the lit word moves with the voice, in both kinds of letters"() {
+    const p = await open(); await p.waitForSelector("#list button"); assert.equal(await p.locator(".w.now").count(), 0);
+    const V = JSON.parse(require("fs").readFileSync(__dirname + "/../data/ch01.json"))[0];
+    await p.click("#play"); await playing(p);
+    const at = async (t, box, text, n) => { await p.evaluate(t => { sounds[1].currentTime = t; }, t); await p.waitForFunction(([b, n]) => document.querySelector(`#${b} .w.now`)?.dataset.n == n, [box, n]);
+      assert.equal(await p.locator(".w.now").count(), 2); assert.equal(await p.textContent(`#${box} .w.now`), text.split(/\s+/)[n]); assert.equal(await p.getAttribute(`#${box}Chat .w.now`, "data-n"), String(n)); };
+    const sl = [V.speaker, ...V.lines].join(" "); for (const n of [3, 6, 4]) await at(V.st[n] + 0.1, "sloka", sl, n);
+    const a = await p.getAttribute("#sloka .w.now", "data-n"); await p.waitForFunction(a => document.querySelector("#sloka .w.now").dataset.n !== a, a, { timeout: 9000 }); // moves by itself
+    if (OUT) await p.screenshot({ path: `${OUT}/word1.png` });
+    await nearEnd(p, 1); await p.waitForFunction(() => sounds[1].src.includes("t.mp3")); await playing(p); for (const n of [8, 20]) await at(V.mt[n] + 0.05, "meaning", V.meaning, n);
+    await p.waitForTimeout(900); assert.ok(await p.evaluate(() => [...document.querySelectorAll(".w.now")].some(e => { const r = e.getBoundingClientRect(); return r.top > 0 && r.bottom < innerHeight; })));
+    if (OUT) await p.screenshot({ path: `${OUT}/word2.png` });
+    await p.evaluate(() => document.querySelector("#next").click()); await p.waitForFunction(() => sounds[1].src.includes("02s")); await p.waitForFunction(() => document.querySelectorAll("#meaning .now").length === 0); return p;
+  },
   async "English interface: all words switch, slokas stay Telugu, choice is remembered"() {
-    const p = await open(); await p.click("#lang"); await p.click("[data-view=krishna]"); await p.waitForSelector("#starters button");
+    const p = await open({ english: true }); assert.equal(await p.textContent("#heading"), "Today's sloka"); await p.click("[data-view=krishna]"); await p.waitForSelector("#starters button");
     const left = v => p.evaluate(v => { document.querySelectorAll("#sloka,#meaning,#lang,.verse,.him > p").forEach(e => e.dataset.skip = 1); const out = []; const w = document.createTreeWalker(document.getElementById(v), NodeFilter.SHOW_TEXT);
       for (let n; (n = w.nextNode());) if (/[\u0c00-\u0c7f]/.test(n.data) && !n.parentElement.closest("[data-skip]")) out.push(n.data); return out; }, v);
     await p.click("text=More doubts"); assert.deepEqual(await left("krishna"), []); assert.deepEqual(await left("listen"), []);
-    await p.click("text=How do I meditate?"); await playing(p, 0); assert.equal(await src(p, 0), "krishna/meditate.mp3"); assert.match(await p.textContent(".him > p"), /^Hey Partha/);
-    await p.reload(); await p.waitForSelector("#list button"); assert.equal(await p.textContent("#heading"), "Today's sloka"); assert.match(await p.textContent("#sloka"), /ధర్మక్షేత్రే/);
+    await p.click("text=How do I meditate?"); await says(p, "krishna/meditate.mp3"); assert.match(await p.textContent(".him > p"), /^Hey Partha/);
+    await p.reload(); await p.waitForSelector("#list button"); assert.equal(await p.textContent("#heading"), "Today's sloka"); assert.match(await p.textContent("#sloka"), /ధర్మక్షేత్రే/); assert.match(await p.textContent("#slokaChat"), /^Dharmakshetre Kurukshetre/); assert.match(await p.textContent("#meaning"), /ధృతరాష్ట్రుడు/); assert.match(await p.textContent("#meaningChat"), /^Dhrutaraashtrudu Sanjayunni/);
     if (OUT) await p.screenshot({ path: `${OUT}/en.png` }); for (const v of ["krishna", "listen"]) { await p.click(`[data-view=${v}]`); assert.equal(await p.evaluate(() => [...document.querySelectorAll("button")].filter(b => b.offsetWidth && b.scrollWidth > b.clientWidth + 1).length), 0); }
     await p.click("#lang"); assert.equal(await p.textContent("#heading"), "నేటి శ్లోకం"); assert.equal(await p.textContent("#next"), "తర్వాతది"); return p;
   },

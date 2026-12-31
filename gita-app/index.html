@@ -3,7 +3,6 @@
 <head>
 <meta charset="utf-8">
 <title>భగవద్గీత</title>
-<meta name="claude:search" content="A Telugu Bhagavad Gita app for daily listening. It plays one sloka a day in Sanskrit, then explains it aloud in Telugu, over a painting of Krishna and Arjuna. A second screen has an animated talking Krishna who answers spoken or typed doubts in Telugu, typed in Telugu or English letters, with Gita verses. Also: Gita audio, sloka of the day, ask Krishna.">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#05050f">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -14,7 +13,7 @@
 <link rel="stylesheet" href="app.css">
 </head>
 <body>
-<div id="cosmos" aria-hidden="true"><b></b><u></u><i></i><i></i><i></i></div>
+<canvas id="cosmos" aria-hidden="true"></canvas>
 <p id="hour" aria-hidden="true">11:11</p>
 <p id="owner" lang="en"></p>
 <main id="listen">
@@ -36,8 +35,11 @@
   </section>
   <section class="sheet">
     <div id="sloka" lang="sa-Telu"></div>
+    <p id="slokaChat" class="chat" lang="sa-Latn"></p>
     <h2>అర్థం</h2>
-    <p id="meaning"></p>
+    <p id="meaning" lang="te"></p>
+    <h3>Telugu in English letters</h3>
+    <p id="meaningChat" class="chat" lang="te-Latn"></p>
     <h2>అధ్యాయం 1: అర్జున విషాద యోగం</h2>
     <button id="goToday" type="button" hidden>నేటి శ్లోకానికి వెళ్లండి</button>
     <div id="list"></div>
@@ -53,6 +55,9 @@
   <section class="sheet">
     <h1>మీ సందేహం అడగండి</h1>
     <div id="chat" data-live aria-live="polite"></div>
+    <button id="name" type="button"><span id="nameText" data-live>మీ పేరు చెప్పండి</span></button>
+    <form id="nameForm" hidden><input id="nameBox" maxlength="40" autocomplete="given-name" aria-label="మీ పేరు" placeholder="మీ పేరు"><button type="submit">సరే</button></form>
+    <p id="nameNote" class="note" data-live></p>
     <button id="mic" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15a4 4 0 0 0 4-4V6a4 4 0 0 0-8 0v5a4 4 0 0 0 4 4zm7-4a7 7 0 0 1-6 6.9V22h-2v-4.1A7 7 0 0 1 5 11h2a5 5 0 0 0 10 0z"/></svg><span id="micText" data-live>మాట్లాడి అడగండి</span></button>
     <form id="ask">
       <textarea id="doubt" rows="2" maxlength="600" placeholder="తెలుగులో లేదా Telugu in English లో రాయండి" aria-label="మీ సందేహం"></textarea>

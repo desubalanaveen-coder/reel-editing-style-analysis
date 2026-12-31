@@ -9,3 +9,9 @@ One sloka a day (Sanskrit, then Telugu meaning), and a second screen where Krish
 
 `art/` and `icons/` are not in git: the pictures were supplied for family use and their owner is unknown. The app needs `art/krishna.jpg` (1119x1348), `art/smile.jpg` (835x1395, by ai.raasverse) and `art/arjuna.jpg`; face positions in `krishna.js` belong to those exact pictures.
 The Telugu meanings and Krishna's answers are newly written and should be read by someone who knows the Gita.
+
+## Voices, names and word times
+- `python tools/build.py 1 verse.json` records the meanings and their word times; `python tools/align.py 1 MODEL_FOLDER` finds when each chanted word is sung. Run build.py again after align.py.
+- `python tools/doubts.py` records Krishna's answers (`again` records over existing ones).
+- To add a name: put it in `tools/names.txt`, then `python tools/names.py`.
+- The app never contacts any service. `tests/content.test.mjs` checks this.

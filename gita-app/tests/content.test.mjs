@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync, statSync } from "node:fs";
 import { execFileSync } from "node:child_process";
+import { chatLetters } from "../core.js";
 const root = new URL("../", import.meta.url).pathname;
 const ch = JSON.parse(readFileSync(root + "data/ch01.json")), all = JSON.parse(readFileSync(root + "data/slokas.json"));
 test("chapter 1 is whole", () => {
@@ -16,6 +17,15 @@ test("all 701 slokas are present", () => {
   const counts = [47,72,43,42,29,47,30,28,34,42,55,20,35,27,20,24,28,78];
   assert.deepEqual(Object.keys(all), counts.flatMap((n, c) => Array.from({ length: n }, (_, i) => `${c + 1}.${i + 1}`)));
 });
+test("every word has its time, in order, within the recording", () => {
+  const count = t => t.split(/\s+/).filter(Boolean).length;
+  for (const v of ch) for (const [k, key, text] of [["s", "st", [v.speaker, ...v.lines].join(" ")], ["t", "mt", v.meaning]]) {
+    const f = `${root}audio/01/${String(v.n).padStart(2, "0")}${k}.mp3`, t = v[key].filter(x => x !== null);
+    assert.equal(v[key].length, count(text), `${v.n} ${key}`); assert.equal(count(chatLetters(text)), count(text), `${v.n} English letters`);
+    assert.ok(t.every((x, i) => !i || x >= t[i - 1]), `${v.n} ${key} order`);
+    assert.ok(t.at(-1) < +execFileSync("ffprobe", ["-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", f]), `${v.n} ${key} end`);
+  }
+});
 test("every audio file plays and is a sensible length", () => {
   for (const v of ch) for (const k of "st") {
     const f = `${root}audio/01/${String(v.n).padStart(2, "0")}${k}.mp3`;
@@ -25,4 +35,21 @@ test("every audio file plays and is a sensible length", () => {
     if (k === "s") assert.ok(d > 8 && d < 60, `${f} ${d}s`);
     else { const rate = v.meaning.length / d; assert.ok(rate > 7 && rate < 22, `${f} ${rate} letters a second`); }
   }
+});
+
+test("Krishna's answers and names are all recorded, with lips to match", () => {
+  const D = JSON.parse(readFileSync(root + "data/doubts.json")), N = JSON.parse(readFileSync(root + "data/names.json"));
+  for (const [f, x] of [...D.map(d => [`krishna/${d.id}`, d]), ...N.map(n => [null, n])]) {
+    const probe = ["-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0"];
+    const s = f ? +execFileSync("ffprobe", [...probe, `${root}audio/${f}.mp3`]) : x.size / 8000; // 64 kbit/s
+    assert.ok(Math.abs(s - x.lips.length / 15) < 0.3 && /[4-9]/.test(x.lips), `${f} ${s}s`);
+    if (x.answer) { const r = x.answer.length / s; assert.ok(r > 6 && r < 20, `${f} ${r} letters a second`); } else assert.ok(s > 0.8 && s < 4, `${x.n} ${s}s`);
+  }
+  const pack = readFileSync(root + "audio/names.mp3"); assert.equal(N.at(-1).at + N.at(-1).size, pack.length);
+  for (const x of N) assert.ok(pack.subarray(x.at, x.at + 3).toString() === "ID3" || pack[x.at] === 255, x.n);
+  for (const d of D) for (const r of d.refs) assert.ok(all[r], d.id);
+});
+test("nothing in the app reaches outside the phone", () => {
+  for (const f of ["index.html", "app.css", "app.js", "ask.js", "core.js", "lang.js", "krishna.js", "flute.js", "cosmos.js", "sw.js"])
+    assert.doesNotMatch(readFileSync(root + f, "utf8"), /https?:\/\/|claude\.|sendBeacon|WebSocket|XMLHttp/i, f);
 });

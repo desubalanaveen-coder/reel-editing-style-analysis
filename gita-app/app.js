@@ -1,6 +1,7 @@
-import { load, rollDay, finish, doneToday, localDay } from "./core.js";
+import { chatLetters, wordAt, load, rollDay, finish, doneToday, localDay } from "./core.js";
 import { leave, retell, startAsk, stopSpeaking } from "./ask.js";
 import { page, switchLanguage, tr } from "./lang.js";
+import { cosmos } from "./cosmos.js";
 import { flute, fluteButton } from "./flute.js";
 
 const $ = id => document.getElementById(id);
@@ -20,16 +21,47 @@ function save(s) { if (s !== state) { state = s; store.set(s); } }
 
 function status(text) { $("status").textContent = text && tr(text); }
 
+/** Text as separate words, numbered from `n`, so the highlight can follow the voice. */
+function wordsInto(e, text, n = 0) {
+  e.replaceChildren(...text.split(/(\s+)/).filter(Boolean).map(w => {
+    if (!w.trim()) return w;
+    const b = document.createElement("span"); b.className = "w"; b.dataset.n = n++; b.textContent = w; return b;
+  }));
+  return n;
+}
+let lit = "", handScroll = -1e9;
+for (const e of ["wheel", "touchmove"]) addEventListener(e, () => handScroll = performance.now(), { passive: true });
+/** Light the word being said, in Telugu and in English letters. */
+function follow() {
+  const times = verses?.[at]?.[part === "s" ? "st" : "mt"], begun = wanted || audio.currentTime > 0;
+  const k = times && begun ? wordAt(times, audio.currentTime + 0.04) : -1, key = `${at}${part}${k}`;
+  if (key !== lit) {
+    lit = key;
+    document.querySelectorAll(".w.now").forEach(e => e.classList.remove("now"));
+    const now = k < 0 ? [] : [...document.querySelectorAll(part === "s" ? "#sloka .w,#slokaChat .w" : "#meaning .w,#meaningChat .w")].filter(e => +e.dataset.n === k);
+    now.forEach(e => e.classList.add("now"));
+    // Keep the word on screen, unless the listener is scrolling by hand.
+    const seen = e => { const r = e.getBoundingClientRect(); return r.top > 70 && r.bottom < innerHeight - 90; };
+    if (now.length && !$("listen").hidden && !now.some(seen) && performance.now() - handScroll > 5000)
+      now[0].scrollIntoView({ block: "center", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+  }
+  if (wanted && !document.hidden) requestAnimationFrame(follow); else following = false;
+}
+let following = false;
+const startFollow = () => { if (!following) { following = true; requestAnimationFrame(follow); } };
+
 function draw() {
   const v = verses[at], today = at === state.today;
   $("heading").textContent = today ? tr("నేటి శ్లోకం") : tr("శ్లోకం {}", v.n);
   $("where").textContent = today ? tr("అధ్యాయం 1, శ్లోకం {}", v.n) : tr("అధ్యాయం 1");
+  let n = 0; lit = "";
   $("sloka").replaceChildren(...[v.speaker, ...v.lines].filter(Boolean).map((l, i) => {
-    const p = document.createElement("p"); p.textContent = l;
+    const p = document.createElement("p"); n = wordsInto(p, l, n);
     if (v.speaker && !i) p.className = "who";
     return p;
   }));
-  $("meaning").textContent = v.meaning;
+  wordsInto($("slokaChat"), v.lines.map(chatLetters).join("\n"), v.speaker ? v.speaker.split(/\s+/).length : 0);
+  wordsInto($("meaning"), v.meaning); wordsInto($("meaningChat"), chatLetters(v.meaning));
   $("prev").disabled = at === 0; $("next").disabled = at === verses.length - 1;
   $("goToday").hidden = today;
   [...$("list").children].forEach((b, i) => {
@@ -85,6 +117,8 @@ audio.addEventListener("ended", () => {
 });
 audio.addEventListener("error", failed);
 audio.addEventListener("timeupdate", drawPlay);
+for (const e of ["playing", "seeked", "timeupdate", "emptied"]) audio.addEventListener(e, startFollow);
+document.addEventListener("visibilitychange", startFollow);
 // A phone call or another app paused us: show the play button again.
 audio.addEventListener("pause", () => { if (!audio.ended && !audio.error && audio.readyState > 2 && wanted) { wanted = false; drawPlay(); } });
 audio.addEventListener("playing", () => { if (!wanted) { wanted = true; drawPlay(); } });
@@ -104,17 +138,16 @@ function view(name) {
 }
 
 async function offline() {
-  // Inside Claude's viewer there is no service worker, so the button stays hidden.
+  // A preview frame has no service worker, so the button stays hidden.
   if (!("serviceWorker" in navigator) || window !== window.top) return;
   try { await navigator.serviceWorker.register("sw.js"); await navigator.serviceWorker.ready; } catch { return; }
   const doubts = await getJSON("data/doubts.json").catch(() => []);
-  const files = ["audio/flute.mp3", ...verses.flatMap((_, i) => [src(i, "s"), src(i, "t")]), ...doubts.map(d => `audio/krishna/${d.id}.mp3`)], b = $("download");
+  const files = ["audio/flute.mp3", "audio/names.mp3", ...verses.flatMap((_, i) => [src(i, "s"), src(i, "t")]), ...doubts.map(d => `audio/krishna/${d.id}.mp3`)], b = $("download");
   const cache = await caches.open("gita-audio-1");
   const missing = async () => { const out = []; for (const f of files) if (!await cache.match(f)) out.push(f); return out; };
   const done = () => { b.dataset.saved = "yes"; b.disabled = true; b.textContent = tr("భద్రపరచబడింది. ఇంటర్నెట్ లేకుండా వినవచ్చు."); };
   savedLabel = () => { if (b.dataset.saved) done(); };
   b.hidden = false;
-  if (!(await missing()).length) done();
   b.onclick = async () => {
     b.disabled = true;
     try {
@@ -128,6 +161,8 @@ async function offline() {
       done();
     } catch { b.disabled = false; b.textContent = tr("పూర్తి కాలేదు. మళ్లీ ప్రయత్నించండి"); }
   };
+  // Everything is kept on the phone by itself, the first time it opens with internet.
+  if ((await missing()).length) b.click(); else done();
 }
 
 function build() {
@@ -139,6 +174,7 @@ function build() {
   });
 }
 
+cosmos($("cosmos"));
 fluteButton($("flute"));
 page(document.body);
 const langFace = () => { const en = document.documentElement.lang === "en"; $("lang").textContent = en ? "తె" : "EN"; $("lang").setAttribute("aria-label", en ? "తెలుగులోకి మార్చండి" : "Change to English"); };

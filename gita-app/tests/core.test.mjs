@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { load, rollDay, finish, doneToday, localDay, cleanReply, sentences, matchDoubt, chatLetters, typedInEnglishLetters } from "../core.js";
+import { load, rollDay, finish, doneToday, localDay, matchDoubt, chatLetters, typedInEnglishLetters, wordAt, nameKey, findName, toldName } from "../core.js";
 
 const T = 47, fresh = () => load(null, T);
 test("first day starts at sloka 1", () => {
@@ -39,30 +39,18 @@ test("damaged saved progress starts fresh", () => {
 });
 test("day is the phone's own date", () =>
   assert.equal(localDay(new Date(2027, 0, 5, 23, 59)), "2027-01-05"));
-test("reply keeps only real slokas", () => {
-  const S = { "2.47": [], "6.5": [], "3.1": [] };
-  assert.deepEqual(cleanReply({ answer: " a ", refs: ["2.47", "99.1", "2.47", "toString", "6.5", "3.1"] }, S),
-    { answer: "హే పార్థా, a", refs: ["2.47", "6.5"], mood: "gentle" });
-  assert.deepEqual(cleanReply({ answer: "a", refs: null }, S).refs, []);
-  assert.throws(() => cleanReply({ answer: "  " }, S)); assert.throws(() => cleanReply(null, S));
-});
-test("speech pieces keep every word", () => {
-  const t = "ఒకటి. రెండు! మూడు? ".repeat(40) + "చివర";
-  assert.equal(sentences(t).join("").replace(/\s/g, ""), t.replace(/\s/g, ""));
-  assert.ok(sentences(t).every(x => x.length <= 220));
-});
 
 import { readFileSync } from "node:fs";
 const D = JSON.parse(readFileSync(new URL("../data/doubts.json", import.meta.url)));
 test("every stored question finds its own answer, in both kinds of letters", () => {
-  for (const d of D.filter(d => d.id !== "crisis")) {
+  for (const d of D.filter(d => !["crisis", "other", "name"].includes(d.id))) {
     assert.equal(matchDoubt(d.q, D)?.id, d.id, d.q);
     assert.equal(matchDoubt(chatLetters(d.q), D)?.id, d.id, chatLetters(d.q));
   }
 });
 test("everyday questions reach the right answer", () => {
   for (const [q, id] of [["నాకు చాలా కోపం వస్తోంది", "anger"], ["naaku chala kopam vastundi", "anger"], ["naku kopamga undi", "anger"],
-    ["i get angry with my kids", "anger"], ["exam ante bhayam ga undi", "exam"], ["naku bayanga undi", "fear"], ["job tension ga undi", "worry"],
+    ["i get angry with my kids", "anger"], ["exam ante bhayam ga undi", "exam"], ["naku bayanga undi", "fear"], ["job tension ga undi", "office"], ["tension ga undi", "worry"], ["hi krishna naaku kopam vastundi", "anger"], ["hello krishna", "hello"], ["ఒంటరిగా ఉంది", "lonely"], ["thank you krishna", "thanks"], ["మా అమ్మ చనిపోయింది", "death"], ["job raledu", "job"], ["who are you", "who"],
     ["నా భార్యతో రోజూ గొడవ", "family"], ["intlo godavalu", "family"], ["మా నాన్న చనిపోయారు", "death"], ["ma nanna chanipoyaru", "death"],
     ["దేవుడు నిజంగా ఉన్నాడా", "god"], ["manasu prashantanga undadam ledu", "peace"], ["dabbulu levu appulu ekkuva", "money"],
     ["chala badhaga undi", "sad"], ["how do I meditate?", "meditate"], ["బద్ధకంగా ఉంది", "lazy"]])
@@ -81,8 +69,19 @@ test("chat letters", () => {
   for (const d of D) assert.doesNotMatch(chatLetters(d.answer), /[\u0c00-\u0c7f]/, d.id);
 });
 
-test("Krishna always begins with హే పార్థా, exactly once", () => {
-  for (const a of ["భయపడకు.", "మిత్రమా, భయపడకు.", "హే పార్థా, భయపడకు.", "హే పార్థా! భయపడకు.", "పార్థా, భయపడకు."]) assert.equal(cleanReply({ answer: a }, {}).answer, "హే పార్థా, భయపడకు.");
-  for (const d of D) assert.ok(d.answer.startsWith("హే పార్థా, ") && !d.answer.includes("మిత్రమా"), d.id);
-  assert.equal(chatLetters("హే పార్థా, కోపం"), "Hey Partha, kopam");
+test("the highlight is on the word being said", () => {
+  assert.equal(wordAt([null, null, 2, 4], 1), -1); assert.equal(wordAt([null, null, 2, 4], 2), 2); assert.equal(wordAt([0, 2, 4], 3.9), 1); assert.equal(wordAt([0, 2, 4], 99), 2);
+});
+
+const N = JSON.parse(readFileSync(new URL("../data/names.json", import.meta.url)));
+test("a name is found however it is spelled", () => {
+  for (const [typed, te] of [["Varshitha", "వర్షిత"], ["varshita", "వర్షిత"], ["వర్షిత", "వర్షిత"], ["వర్షితా", "వర్షిత"], ["Akhila", "అఖిల"], ["AKILA", "అఖిల"], ["Naveen", "నవీన్"], ["Laxmi", "లక్ష్మి"], ["Lakshmi", "లక్ష్మి"],
+    ["Sowmya", "సౌమ్య"], ["Soumya", "సౌమ్య"], ["Swathi", "స్వాతి"], ["Krishna", "కృష్ణ"], ["Hrithik", "హృతిక్"], ["Varshitha Akhila", "వర్షిత"], ["Sai Krishna", "సాయికృష్ణ"], ["Ravi", "రవి"], ["Sai", "సాయి"]])
+    assert.equal(findName(typed, N)?.n, te, typed);
+  for (const t of ["Christopher", "Zoya", "x"]) assert.equal(findName(t, N), null, t);
+  assert.equal(N[0].n, "పార్థ"); assert.equal(new Set(N.map(x => x.id)).size, N.length);
+});
+test("telling a name is noticed, other sentences are not", () => {
+  for (const [q, n] of [["నా పేరు వర్షిత", "వర్షిత"], ["naa peru Varshitha", "Varshitha"], ["Hi krishna, my name is Varshitha.", "Varshitha"], ["నా పేరు వర్షిత అండి", "వర్షిత"], ["నన్ను అఖిల అని పిలువు", "అఖిల"], ["call me Akhila", "Akhila"]]) assert.equal(toldName(q), n, q);
+  for (const q of ["నా పేరు ఏమిటి", "naa peru enti", "నాకు కోపం వస్తోంది", "i am sad", "what is my name"]) assert.equal(toldName(q), null, q);
 });
