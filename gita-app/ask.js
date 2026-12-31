@@ -1,7 +1,8 @@
-// Everything here is on the phone already: recorded answers, recorded names. Nothing is sent anywhere.
+// Recorded answers and names are on the phone. Only with the family's own key (online.js) is a doubt sent out for a new answer.
 import { chatLetters, findName, matchDoubt, toldName, typedInEnglishLetters } from "./core.js";
 import { english, tr } from "./lang.js";
 import { flute } from "./flute.js";
+import * as online from "./online.js";
 const $ = id => document.getElementById(id);
 
 const NAME = "gita.name", HIDDEN = ["crisis", "other", "name"];
@@ -33,7 +34,7 @@ function nameLook() {
 export function leave() { hush(false); stopSpeaking(); flute(0); }
 
 export function stopSpeaking() {
-  turn++; voice.pause(); flute(hearing ? 0 : 0.5); figure?.speaking(null); figure?.mood("rest");
+  turn++; self.speechSynthesis?.cancel(); voice.pause(); flute(hearing ? 0 : 0.5); figure?.speaking(null); figure?.mood("rest");
 }
 let pack; // all the recorded names in one file
 const nameClip = async who => {
@@ -52,16 +53,34 @@ async function clip(src, lips, on) {
   });
   return end;
 }
+const rhythm = () => { const t = performance.now() / 1000; return 0.42 + 0.35 * Math.sin(t * 13) + 0.25 * Math.sin(t * 7.3 + 1); }; // for voices we cannot measure
+/** The phone's own Telugu voice, if the better one is not available. */
+async function phoneVoice(text, on, mine) {
+  const v = self.speechSynthesis?.getVoices().find(x => /^te/i.test(x.lang)); if (!v) return "bad";
+  for (const t of text.match(/[^.?!।]+[.?!।]*/g) ?? []) {
+    if (mine !== turn) return "stopped";
+    await new Promise(res => { const u = new SpeechSynthesisUtterance(t); u.voice = v; u.lang = v.lang; u.rate = 0.85; u.onstart = () => on(rhythm); u.onend = u.onerror = res; speechSynthesis.speak(u); });
+  }
+  return "ended";
+}
 /** "హే వర్షితా", then the answer. Resolves false only if the sound could not play. */
 async function speak(reply) {
   stopSpeaking(); pausePlayer();
   const mine = turn, on = fn => { if (mine === turn) { flute(fn ? 0.17 : 0.5); figure?.speaking(fn); if (fn) figure?.mood(reply.mood); else figure?.mood("rest"); } };
   try {
-    const who = called().clip, src = `audio/krishna/${reply.id}.mp3`;
-    fetch(src).catch(() => {}); // so the answer follows the name without a gap
+    const who = called().clip, src = reply.id && `audio/krishna/${reply.id}.mp3`;
+    if (!src) (reply.sound ??= online.voiceFor(reply.answer)).catch(() => { reply.sound = null; });
+    else fetch(src).catch(() => {}); // so the answer follows the name without a gap
     let r = "bad";
     try { const url = await nameClip(who); if (mine !== turn) return true; voice.dataset.name = who.id; r = await clip(url, who.lips, on); } catch (e) { if (mine !== turn) return true; }
-    if (r !== "stopped" && mine === turn) r = await clip(src, reply.lips, on); // without the name if it could not play
+    if (r !== "stopped" && mine === turn) {
+      if (src) r = await clip(src, reply.lips, on); // without the name if it could not play
+      else {
+        on(null); const s = await Promise.resolve(reply.sound).catch(() => null);
+        if (mine !== turn) return true;
+        r = s ? await clip(s.url, s.lips, on) : await phoneVoice(reply.answer, on, mine);
+      }
+    }
     on(null); return r !== "bad";
   } catch (e) { on(null); return mine !== turn || e?.name === "AbortError"; }
 }
@@ -98,8 +117,28 @@ function ask(q, known) {
   let reply = known ?? matchDoubt(q, doubts);
   const told = !known && reply?.id !== "crisis" && toldName(q);
   if (told) { setName(told); reply = byId("name"); }
+  if (!known && !told && reply?.id !== "crisis" && online.usable()) return think(box, { text: q }, reply);
+  finish(box, reply);
+}
+function finish(box, reply) {
   if (!reply) { reply = byId("other"); all = true; topics(); }
   showReply(box, reply);
+}
+
+/** A new answer from the internet. If that fails, the recorded one. */
+async function think(box, doubt, spare) {
+  const mine = turn; box.replaceChildren(el("p", "note", tr("కృష్ణుడు ఆలోచిస్తున్నాడు…"))); figure?.mood("listening");
+  let a; try { a = await online.answer(doubt, slokas); } catch (e) { console.warn("online answer", e.status ?? e.message); }
+  if (mine !== turn || !box.isConnected) return;
+  figure?.mood("rest");
+  if (doubt.sound) {
+    if (!a?.heard) { $("chat").replaceChildren(); return micLook(false, a ? "వినబడలేదు. మళ్లీ నొక్కండి" : "ఇంటర్నెట్ సమాధానం రాలేదు. మళ్లీ నొక్కండి"); }
+    latin = false; box.before(el("p", "me", a.heard)); spare = matchDoubt(a.heard, doubts);
+    const told = spare?.id !== "crisis" && toldName(a.heard); if (told) { setName(told); return showReply(box, byId("name")); }
+  }
+  if (a?.danger || spare?.id === "crisis") return finish(box, byId("crisis"));
+  finish(box, a ?? spare);
+  if (!a) box.append(el("p", "note", tr("ఇంటర్నెట్ సమాధానం రాలేదు. ఇది ఫోన్‌లో ఉన్న సమాధానం.")));
 }
 
 /** The app's language changed. */
@@ -107,12 +146,15 @@ export function retell() { if (doubts) { topics(); nameLook(); if (!hearing) mic
 
 function topics() {
   const list = doubts.filter(d => !HIDDEN.includes(d.id));
+  keyLook();
   $("starters").replaceChildren(...(all ? list : list.slice(0, 5)).map(d => button(tr(d.q), () => ask(tr(d.q), d))));
   if (!all) $("starters").append(button(tr("మరిన్ని సందేహాలు"), () => { all = true; topics(); }));
 }
 
+const keyLook = text => { $("keyText").textContent = tr(online.hasKey() ? "ఇంటర్నెట్ సమాధానాలు: ఆన్" : "ఇంటర్నెట్ సమాధానాలు: ఆఫ్"); $("keyNote").textContent = text ? tr(text) : ""; };
+
 /* Speaking a doubt. The best way differs by phone, so try in this order:
-   the phone's own speech recognition, then the keyboard's mic. */
+   a recording for the online answer (if there is a key), the phone's own speech recognition, then the keyboard's mic. */
 let keyboardOnly = false;
 const SILENCE = "data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQAAAAA=";
 const Recognition = self.SpeechRecognition ?? self.webkitSpeechRecognition;
@@ -122,7 +164,7 @@ function micLook(on, text) { $("mic").classList.toggle("on", on); $("micText").t
 /** End listening. With `send`, what was heard goes to Krishna at once. */
 function hush(send) {
   const h = hearing; if (!h) return;
-  hearing = null; clearTimeout(h.timer); micLook(false); flute(0.5); figure?.mood("rest"); h.stop();
+  hearing = null; clearTimeout(h.timer); clearTimeout(h.guard); micLook(false); flute(0.5); figure?.mood("rest"); h.stop(send);
   if (send && $("doubt").value.trim()) ask($("doubt").value);
 }
 function hear() {
@@ -142,13 +184,27 @@ function hear() {
     $("doubt").focus();
   };
   micLook(true); flute(0); figure?.mood("listening");
+  if (online.usable() && self.MediaRecorder && navigator.mediaDevices) {
+    h.stop = online.record(sound => {
+      if (hearing && !mine()) return;
+      hearing = null; flute(0.5); figure?.mood("rest");
+      if (!sound || $("krishna").hidden) return micLook(false, sound ? undefined : "వినబడలేదు. మళ్లీ నొక్కండి");
+      micLook(false); stopSpeaking(); const box = el("div", "him"); $("chat").replaceChildren(box); scrollTo({ top: 0, behavior: "smooth" }); think(box, { sound });
+    }, () => { h.stop = () => {}; listenHere(); });
+    return;
+  }
+  listenHere();
+  function listenHere() {
   if (keyboardOnly || !Recognition || navigator.onLine === false) return keyboard();
   const r = new Recognition(); r.lang = "te-IN"; r.interimResults = true; r.continuous = false;
-  h.stop = () => { r.onresult = r.onerror = r.onend = null; try { r.stop(); } catch { /* already stopped */ } };
+  // Some phones and in-app browsers start listening and then never say anything back.
+  h.guard = setTimeout(() => { if (mine() && !$("doubt").value.trim()) { h.stop(); keyboard(); } }, 9000);
+  h.stop = () => { clearTimeout(h.guard); r.onresult = r.onerror = r.onend = null; try { r.stop(); } catch { /* already stopped */ } };
   r.onresult = e => { const all = [...e.results]; heard(all.map(x => x[0].transcript).join(" ").trim(), all.at(-1).isFinal ? 700 : 3000); };
   r.onerror = e => { if (mine() && !["no-speech", "aborted"].includes(e.error)) { h.stop(); keyboard(); } };
   r.onend = () => { if (mine()) { if ($("doubt").value.trim()) hush(true); else { hush(false); micLook(false, "వినబడలేదు. మళ్లీ నొక్కండి"); } } };
   try { r.start(); } catch { h.stop(); keyboard(); }
+  }
 }
 
 export function startAsk(pause) {
@@ -166,6 +222,13 @@ export function startAsk(pause) {
     $("mic").onclick = hear; micLook(false); topics(); $("send").disabled = false;
     nameLook(); nameClip(called().clip).catch(() => {});
     $("name").onclick = () => { $("nameForm").hidden = !$("nameForm").hidden; $("nameBox").value = myName; if (!$("nameForm").hidden) $("nameBox").focus(); };
+    $("key").onclick = () => { $("keyForm").hidden = !$("keyForm").hidden; if (!$("keyForm").hidden) $("keyBox").focus(); };
+    $("keyForm").onsubmit = async e => {
+      e.preventDefault(); $("keyBox").blur(); keyLook("చూస్తున్నాం…");
+      const r = await online.setKey($("keyBox").value);
+      if (r === "ok") { $("keyBox").value = ""; $("keyForm").hidden = true; }
+      keyLook({ bad: "ఈ కీ పని చేయలేదు. సరిగ్గా కాపీ చేసి మళ్లీ పెట్టండి.", net: "ఇంటర్నెట్ చూసి మళ్లీ ప్రయత్నించండి." }[r]);
+    };
     $("nameForm").onsubmit = e => {
       e.preventDefault(); $("nameForm").hidden = true; $("nameBox").blur(); setName($("nameBox").value);
       latin = english(); const box = el("div", "him"); $("chat").replaceChildren(box); showReply(box, byId("name"));

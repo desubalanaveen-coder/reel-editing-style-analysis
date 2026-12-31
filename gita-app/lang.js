@@ -30,6 +30,11 @@ const EN = {
   "చెడు అలవాటు ఎలా మానాలి?": "How do I stop a bad habit?", "ఓపిక ఎలా పెంచుకోవాలి?": "How do I become patient?", "నిజమైన ప్రేమ అంటే ఏమిటి?": "What is true love?", "ప్రేమలో బాధపడుతున్నాను": "I'm hurting in love", "సంతోషంగా ఉండాలంటే ఏం చేయాలి?": "How can I be happy?",
   "శత్రువులతో ఎలా ఉండాలి?": "How should I be with enemies?", "తలరాతను మార్చగలమా?": "Can we change our fate?", "శరణాగతి అంటే ఏమిటి?": "What is surrender?", "గీత రోజూ ఎందుకు వినాలి?": "Why listen to the Gita daily?", "నువ్వు ఎవరు?": "Who are you?",
   "నమస్కారం కృష్ణా": "Namaskaram Krishna", "ధన్యవాదాలు కృష్ణా": "Thank you, Krishna",
+  "కృష్ణుడు ఆలోచిస్తున్నాడు…": "Krishna is thinking…", "ఇంటర్నెట్ సమాధానం రాలేదు. మళ్లీ నొక్కండి": "No answer from the internet. Tap again",
+  "ఇంటర్నెట్ సమాధానం రాలేదు. ఇది ఫోన్‌లో ఉన్న సమాధానం.": "The online answer didn't come. This one is saved on your phone.",
+  "ఇంటర్నెట్ సమాధానాలు: ఆన్": "Online answers: on", "ఇంటర్నెట్ సమాధానాలు: ఆఫ్": "Online answers: off", "మీ Gemini కీ": "Your Gemini key", "చూస్తున్నాం…": "Checking…",
+  "ఈ కీ పని చేయలేదు. సరిగ్గా కాపీ చేసి మళ్లీ పెట్టండి.": "This key didn't work. Copy it again and paste it here.", "ఇంటర్నెట్ చూసి మళ్లీ ప్రయత్నించండి.": "Check your internet and try again.",
+  "Google AI Studio లో ఉచిత కీ తీసుకుని ఇక్కడ పెట్టండి. అది ఈ ఫోన్‌లోనే ఉంటుంది. ఆన్ చేస్తే మీ ప్రశ్న, మీ గొంతు Google కు వెళ్తాయి; వాళ్లు వాటిని చూడవచ్చు. చాలా వ్యక్తిగతమైన విషయాలు అడగకండి. ఆఫ్ చేయడానికి ఖాళీగా ఉంచి 'సరే' నొక్కండి.": "Get a free key from Google AI Studio and paste it here. It stays on this phone. When this is on, your question and voice go to Google, and people there may read them, so don't share very private things. To turn it off, leave it empty and tap OK.",
 };
 const KEY = "gita.lang";
 let lang = "en"; // English first; Telugu if chosen

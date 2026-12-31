@@ -21,7 +21,7 @@
 - Doubts can be spoken: dictation, browser speech recognition, or the keyboard's mic with automatic sending.
 - Quiet flute, silent while listening to the person, with an off button. Interface in Telugu or English. The family's name small at the top (`#owner` in index.html; left empty in this public copy).
 - Krishna begins every reply with "హే పార్థా". Slow cosmic night sky behind every screen, with 11:11 at the top middle.
-- No connection to Claude or any other service. Krishna has 54 recorded answers, plus a recorded reply for anything else. The app keeps itself on the phone on first opening.
+- No connection to Claude. Optional online answers from Gemini with the listener's own key; otherwise nothing is sent out. Krishna has 54 recorded answers, plus a recorded reply for anything else. The app keeps itself on the phone on first opening.
 - Krishna calls the listener by name (364 recorded names); "హే పార్థా" when no name is given.
 - Softer voices for the meaning and for Krishna. The word being said is lit, in Telugu and in English letters.
 - The interface opens in English; Telugu by button.

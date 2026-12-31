@@ -104,6 +104,40 @@ const T = {
     await p.waitForSelector(".verse"); assert.equal(await p.evaluate(() => lang), "te-IN"); await says(p, "krishna/anger.mp3");
     assert.match(await p.textContent("#micText"), /మాట్లాడి/); return p;
   },
+  async "online answers: spoken doubt, new voice, failures, bad key"() {
+    const p = await open({}, () => {
+      navigator.mediaDevices.getUserMedia = async () => { const c = new AudioContext(), o = c.createOscillator(), g = c.createGain(), d = c.createMediaStreamDestination(); g.gain.value = window.silent ? 0 : 0.4; o.connect(g).connect(d); o.start(); setTimeout(() => (g.gain.value = 0), 900); window.track = d.stream.getTracks()[0]; return d.stream; };
+    });
+    const sent = []; let mode = "ok";
+    await p.route("https://generativelanguage.googleapis.com/**", r => {
+      const u = r.request().url(), h = { "access-control-allow-origin": "*", "access-control-allow-headers": "*" }, json = (x, status = 200) => r.fulfill({ status, headers: h, contentType: "application/json", body: JSON.stringify(x) });
+      if (r.request().method() === "OPTIONS") return r.fulfill({ status: 200, headers: h });
+      assert.doesNotMatch(u, /good-key/); if (r.request().headers()["x-goog-api-key"] !== "good-key") return json({}, 400);
+      if (u.includes("models?")) return json({ models: ["gemini-flash-latest", "gemini-9-flash", "gemini-9-flash-tts"].map(n => ({ name: "models/" + n, supportedGenerationMethods: ["generateContent"] })) });
+      const b = r.request().postDataJSON(); sent.push(b); if (mode === "down") return json({}, 503);
+      const part = x => json({ candidates: [{ content: { parts: [x] } }] });
+      if (u.includes("tts")) { if (mode === "novoice") return json({}, 429); const n = new Int16Array(24000).map((_, i) => 9000 * Math.sin(i / 20)); return part({ inlineData: { mimeType: "audio/L16;codec=pcm;rate=24000", data: Buffer.from(n.buffer).toString("base64") } }); }
+      return part({ text: JSON.stringify(mode === "danger" ? { heard: "x", answer: "x", refs: [], mood: "gentle", danger: true } : { heard: "నా కుక్క పారిపోయింది", answer: "నీ బాధ నాకు తెలుసు. ధైర్యంగా వెతుకు.", refs: ["2.14", "99.1"], mood: "tender", danger: false }) });
+    });
+    await p.click("[data-view=krishna]"); await p.waitForSelector("#send:enabled"); assert.match(await p.textContent("#keyText"), /ఆఫ్/);
+    await p.click("#key"); await p.fill("#keyBox", "wrong"); await p.press("#keyBox", "Enter"); await p.waitForFunction(() => /పని చేయలేదు/.test(document.querySelector("#keyNote").textContent)); assert.match(await p.textContent("#keyText"), /ఆఫ్/);
+    await p.fill("#keyBox", " good-key "); await p.press("#keyBox", "Enter"); await p.waitForFunction(() => /ఆన్/.test(document.querySelector("#keyText").textContent)); assert.ok(await p.isHidden("#keyForm"));
+    await p.click("#mic"); await p.waitForSelector(".him .verse"); assert.equal(await p.textContent(".me"), "నా కుక్క పారిపోయింది"); assert.equal(await p.locator(".verse").count(), 1);
+    assert.match(sent[0].contents[0].parts[0].inlineData.mimeType, /^audio\/(webm|m4a)$/); assert.ok(sent[0].contents[0].parts[0].inlineData.data.length > 500); assert.equal(await p.evaluate(() => track.readyState), "ended");
+    await p.waitForFunction(() => heard.length >= 2 && sounds[0].src.startsWith("blob:") && sounds[0].duration < 1.1); // the new voice, after the name
+    if (OUT) await p.screenshot({ path: `${OUT}/online.png` });
+    mode = "novoice"; await p.fill("#doubt", "enduku?"); await p.click("#send"); await p.waitForFunction(() => document.querySelector(".me").textContent === "enduku?" && document.querySelector(".him .verse")); assert.equal(sent.filter(b => b.systemInstruction).at(-1).contents.length, 3);
+    mode = "down"; await p.fill("#doubt", "naku kopam vastundi"); await p.click("#send"); await p.waitForSelector(".him .note:last-child"); await says(p, "krishna/anger.mp3");
+    const n = sent.length; mode = "ok"; await p.fill("#doubt", "I want to die"); await p.click("#send"); await p.waitForSelector(".call"); assert.equal(sent.length, n); // never sent out
+    mode = "danger"; await p.fill("#doubt", "evaro nannu kodutunnaru"); await p.click("#send"); await p.waitForFunction(() => document.querySelector(".me").textContent.startsWith("evaro") && document.querySelector(".call"));
+    await p.evaluate(() => (window.silent = true)); mode = "ok"; const k = sent.length; await p.click("#mic"); await p.waitForTimeout(300); await p.click("#mic"); await p.waitForFunction(() => /వినబడలేదు/.test(document.querySelector("#micText").textContent)); assert.equal(sent.length, k);
+    await p.reload(); await p.waitForSelector("#list button"); await p.click("[data-view=krishna]"); await p.waitForFunction(() => /ఆన్/.test(document.querySelector("#keyText").textContent));
+    await p.click("#key"); await p.press("#keyBox", "Enter"); await p.waitForFunction(() => /ఆఫ్/.test(document.querySelector("#keyText").textContent)); assert.equal(await p.evaluate(() => localStorage.getItem("gita.key")), null); return p;
+  },
+  async "a mic that never answers does not leave you waiting"() {
+    const p = await open({}, () => { window.SpeechRecognition = undefined; window.webkitSpeechRecognition = class { start() {} stop() {} }; });
+    await p.click("[data-view=krishna]"); await p.waitForSelector("#send:enabled"); await p.click("#mic"); await p.waitForFunction(() => document.querySelector("#micText").textContent.includes("కీబోర్డ్"), null, { timeout: 12000 }); return p;
+  },
   async "without a usable mic, keyboard speech is sent by itself"() {
     const p = await open({}, () => { window.SpeechRecognition = undefined; window.webkitSpeechRecognition = class { start() { setTimeout(() => this.onerror?.({ error: "not-allowed" }), 50); setTimeout(() => this.onend?.(), 60); } stop() {} }; });
     await p.click("[data-view=krishna]"); await p.waitForSelector("#send:enabled"); await p.click("#mic"); await p.waitForFunction(() => document.querySelector("#micText").textContent.includes("కీబోర్డ్"));

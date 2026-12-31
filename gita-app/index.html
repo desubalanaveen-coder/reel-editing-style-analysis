@@ -6,6 +6,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#05050f">
 <meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="భగవద్గీత">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icons/icon-180.png">
@@ -63,8 +64,11 @@
       <textarea id="doubt" rows="2" maxlength="600" placeholder="తెలుగులో లేదా Telugu in English లో రాయండి" aria-label="మీ సందేహం"></textarea>
       <button id="send" type="submit">అడగండి</button>
     </form>
-    <p id="askNote" data-live class="note"></p>
     <div id="starters" data-live></div>
+    <button id="key" type="button"><span id="keyText" data-live>ఇంటర్నెట్ సమాధానాలు: ఆఫ్</span></button>
+    <p id="keyNote" class="note" data-live role="status"></p>
+    <form id="keyForm" hidden><input id="keyBox" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="200" aria-label="మీ Gemini కీ" placeholder="మీ Gemini కీ"><button type="submit">సరే</button>
+      <p class="note">Google AI Studio లో ఉచిత కీ తీసుకుని ఇక్కడ పెట్టండి. అది ఈ ఫోన్‌లోనే ఉంటుంది. ఆన్ చేస్తే మీ ప్రశ్న, మీ గొంతు Google కు వెళ్తాయి; వాళ్లు వాటిని చూడవచ్చు. చాలా వ్యక్తిగతమైన విషయాలు అడగకండి. ఆఫ్ చేయడానికి ఖాళీగా ఉంచి 'సరే' నొక్కండి.</p></form>
     <p class="note">నవ్వుతున్న కృష్ణుని చిత్రం: ai.raasverse</p>
   </section>
 </main>

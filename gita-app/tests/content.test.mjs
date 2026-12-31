@@ -49,7 +49,15 @@ test("Krishna's answers and names are all recorded, with lips to match", () => {
   for (const x of N) assert.ok(pack.subarray(x.at, x.at + 3).toString() === "ID3" || pack[x.at] === 255, x.n);
   for (const d of D) for (const r of d.refs) assert.ok(all[r], d.id);
 });
-test("nothing in the app reaches outside the phone", () => {
+test("only the online answers can reach outside the phone", () => {
   for (const f of ["index.html", "app.css", "app.js", "ask.js", "core.js", "lang.js", "krishna.js", "flute.js", "cosmos.js", "sw.js"])
     assert.doesNotMatch(readFileSync(root + f, "utf8"), /https?:\/\/|claude\.|sendBeacon|WebSocket|XMLHttp/i, f);
+});
+test("online answers go to one service, with the key out of the address", async () => {
+  const s = readFileSync(root + "online.js", "utf8"); assert.deepEqual(s.match(/https?:\/\/[^/"]+/g), ["https://generativelanguage.googleapis.com"]); assert.doesNotMatch(s, /[?&]key=/);
+  const { pick, clean, lipsOf } = await import("../online.js"), m = n => ({ name: "models/" + n, supportedGenerationMethods: ["generateContent"] });
+  assert.deepEqual(pick(["gemini-2.5-flash", "gemini-3.8-flash", "gemini-3.8-flash-lite", "gemini-2.5-flash-preview-tts", "gemini-3.8-flash-tts", "gemini-3.8-flash-image"].map(m)), { text: ["gemini-3.8-flash", "gemini-2.5-flash"], voice: ["gemini-3.8-flash-tts", "gemini-2.5-flash-preview-tts"] });
+  assert.throws(() => clean({ answer: "" }, {})); assert.throws(() => clean({ answer: "only English" }, {})); assert.throws(() => clean(null, {}));
+  assert.deepEqual(clean({ answer: "**శాంతి**", refs: ["2.47", "2.47", "toString"], mood: "x" }, { "2.47": [] }), { answer: "శాంతి", heard: "", danger: false, refs: ["2.47"], mood: "gentle" });
+  assert.equal(lipsOf(new Int16Array(24000), 24000), "0".repeat(15));
 });

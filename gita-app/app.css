@@ -45,7 +45,7 @@ h2{font-size:22px;line-height:1.4;margin-top:36px}
 #download,#goToday,#send{background:var(--gold);color:#26140a;font-weight:700}
 #goToday{margin-top:10px}
 .note{font-size:16px;color:var(--soft);margin:14px 0 0}
-nav{position:fixed;inset:auto 0 0;display:flex;background:#05050fee;border-top:1px solid var(--line);padding:8px max(12px,env(safe-area-inset-right,0px)) calc(8px + env(safe-area-inset-bottom,0px)) max(12px,env(safe-area-inset-left,0px));gap:8px;justify-content:center;z-index:2}
+nav{position:fixed;inset:auto 0 0;display:flex;background:#05050f;border-top:1px solid var(--line);padding:8px max(12px,env(safe-area-inset-right,0px)) calc(8px + env(safe-area-inset-bottom,0px)) max(12px,env(safe-area-inset-left,0px));gap:8px;justify-content:center;z-index:2}
 nav button{flex:0 1 260px;font-weight:700;padding:6px;font-size:17px}
 nav [aria-current]{background:var(--gold);color:#26140a}
 .stage{padding:0;margin-top:calc(64px + env(safe-area-inset-top,0px));height:min(54vh,600px);min-height:300px;background:url(art/krishna.jpg) 50% 22%/cover;-webkit-mask-image:linear-gradient(transparent,#000 9%,#000 88%,transparent);mask-image:linear-gradient(transparent,#000 9%,#000 88%,transparent)}
@@ -84,8 +84,9 @@ h3{margin:20px 0 0;font-size:15px;line-height:1.5;color:var(--gold)}
 #meaningChat{margin:4px 0 0;font-size:19px;line-height:1.7}
 .w{border-radius:5px;transition:background-color .12s,color .12s}
 .w.now{background:var(--gold);color:#1a0f05;box-shadow:0 0 0 3px var(--gold),0 0 18px 4px #e8b04b66}
-#name{border:2px solid var(--line);font-weight:700;color:var(--gold);margin-top:8px}
-#nameForm{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;margin-top:8px}
-#nameBox{font:inherit;color:inherit;background:transparent;border:2px solid var(--soft);border-radius:24px;padding:6px 16px;min-height:48px;width:100%}
-#nameBox::placeholder{color:var(--soft);opacity:1}#nameBox:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
-#nameForm button{background:var(--gold);color:#26140a;font-weight:700}#nameNote:empty{display:none}
+#name,#key{border:2px solid var(--line);font-weight:700;color:var(--gold);margin-top:8px}
+#nameForm,#keyForm{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;margin-top:8px}
+#nameBox,#keyBox{font:inherit;color:inherit;background:transparent;border:2px solid var(--soft);border-radius:24px;padding:6px 16px;min-height:48px;width:100%}
+#nameBox::placeholder,#keyBox::placeholder{color:var(--soft);opacity:1}#nameBox:focus-visible,#keyBox:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+#nameForm button,#keyForm button{background:var(--gold);color:#26140a;font-weight:700}#nameNote:empty,#keyNote:empty{display:none}
+#keyForm .note{grid-column:1/-1;margin:0}#key{margin-top:22px}
