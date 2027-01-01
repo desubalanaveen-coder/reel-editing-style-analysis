@@ -10,7 +10,7 @@ const EN = {
   "తెరవలేకపోయాం. ఇంటర్నెట్ చూసి మళ్లీ తెరవండి.": "Couldn't open. Check your internet and open again.", "ఈ అధ్యాయం పూర్తయింది!": "You've finished this chapter!",
   "నేటి శ్లోకం పూర్తయింది. రేపు మళ్లీ కలుద్దాం.": "Today's sloka is done. See you tomorrow.",
   "మీ సందేహం అడగండి": "Ask your doubt", "మాట్లాడి అడగండి": "Speak your doubt", "వింటున్నాను… మాట్లాడండి": "Listening… please speak",
-  "కీబోర్డ్ మైక్ నొక్కి మాట్లాడండి": "Tap your keyboard's mic and speak", "వినబడలేదు. మళ్లీ నొక్కండి": "I didn't hear that. Tap again",
+  "కింది పెట్టెను నొక్కి, కీబోర్డ్ మైక్‌తో మాట్లాడండి": "Tap the box below and speak with your keyboard's mic", "వినబడలేదు. మళ్లీ నొక్కండి": "I didn't hear that. Tap again",
   "తెలుగులో లేదా Telugu in English లో రాయండి": "Type in Telugu, English or Telugu in English letters", "మీ సందేహం": "Your doubt", "అడగండి": "Ask", "మరిన్ని సందేహాలు": "More doubts", "మళ్లీ వినండి": "Hear again", "గొంతు రాలేదు. మళ్లీ నొక్కండి": "No voice came. Tap again", "14416 కు ఫోన్ చేయండి": "Call 14416", "భగవద్గీత {}": "Bhagavad Gita {}", "తెరవలేకపోయాం. మళ్లీ ప్రయత్నించండి.": "Couldn't open. Try again.",
   "నవ్వుతున్న కృష్ణుని చిత్రం: ai.raasverse": "Picture of smiling Krishna: ai.raasverse", "వేణుగానం": "Flute music",
   "కురుక్షేత్రంలో శ్రీకృష్ణుడు అర్జునునికి ఉపదేశిస్తున్నాడు": "Krishna teaching Arjuna at Kurukshetra", "మాట్లాడే శ్రీకృష్ణుడు": "Krishna speaking",
@@ -37,6 +37,7 @@ const EN = {
   "Google AI Studio లో ఉచిత కీ తీసుకుని ఇక్కడ పెట్టండి. అది ఈ ఫోన్‌లోనే ఉంటుంది. ఆన్ చేస్తే మీ ప్రశ్న, మీ గొంతు Google కు వెళ్తాయి; వాళ్లు వాటిని చూడవచ్చు. చాలా వ్యక్తిగతమైన విషయాలు అడగకండి. ఆఫ్ చేయడానికి ఖాళీగా ఉంచి 'సరే' నొక్కండి.": "Get a free key from Google AI Studio and paste it here. It stays on this phone. When this is on, your question and voice go to Google, and people there may read them, so don't share very private things. To turn it off, leave it empty and tap OK.",
   "రోజూ ఉదయం 9 గంటలకు గుర్తు చేయండి": "Remind me every day at 9 AM", "హే {}, నేటి శ్లోకం వినండి": "Hey {}, listen to today's sloka", "నేటి శ్లోకం వినండి": "Listen to today's sloka",
   "తెరుచుకున్న క్యాలెండర్‌లో 'Add' నొక్కండి. ఆ తర్వాత రోజూ ఉదయం 9 గంటలకు గుర్తు చేస్తుంది.": "Tap 'Add' in the calendar that opens. It will then remind you every day at 9 AM.",
+  "ఏ ప్రశ్నకైనా సమాధానం కావాలా? ఇంటర్నెట్ సమాధానాలు ఆన్ చేయండి": "Want an answer to any question? Turn on online answers", "ఉచిత కీ తీసుకోండి": "Get a free key",
 };
 const KEY = "gita.lang";
 let lang = "en"; // English first; Telugu if chosen

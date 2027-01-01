@@ -1,4 +1,4 @@
-import { chatLetters, wordAt, load, rollDay, finish, doneToday, localDay, reminder } from "./core.js";
+import { chatLetters, wordAt, load, rollDay, byDate, finish, doneToday, localDay, reminder } from "./core.js";
 import { leave, retell, savedName, setName, startAsk, stopSpeaking } from "./ask.js";
 import { page, switchLanguage, tr } from "./lang.js";
 import { cosmos } from "./cosmos.js";
@@ -16,6 +16,10 @@ let verses, state, at = 0, part = "s", repeat = false, wanted = false, under = 0
 const audio = new Audio();
 audio.preload = "auto";
 const src = (i, p) => `audio/${CH}/${String(verses[i].n).padStart(2, "0")}${p}.mp3`;
+
+// Inside another site, or in private mode, saved progress can vanish between visits.
+const keeps = window === window.top && (() => { try { localStorage.setItem("gita.try", "1"); localStorage.removeItem("gita.try"); return true; } catch { return false; } })();
+const roll = (...a) => (keeps ? rollDay : byDate)(...a);
 
 function save(s) { if (s !== state) { state = s; store.set(s); } }
 
@@ -125,7 +129,7 @@ audio.addEventListener("playing", () => { if (!wanted) { wanted = true; drawPlay
 
 function newDay() {
   const old = state.day;
-  save(rollDay(state, localDay(new Date()), verses.length));
+  save(roll(state, localDay(new Date()), verses.length));
   if (state.day !== old && !wanted) show(state.today, false);
 }
 
@@ -207,7 +211,7 @@ async function start() {
   try { verses = await getJSON(`data/ch${CH}.json`); }
   catch { status("తెరవలేకపోయాం. ఇంటర్నెట్ చూసి మళ్లీ తెరవండి."); return; }
   state = load(store.get(), verses.length);
-  save(rollDay(state, localDay(new Date()), verses.length));
+  save(roll(state, localDay(new Date()), verses.length));
   build(); $("slow").setAttribute("aria-pressed", state.slow);
   show(state.today, false); $("play").disabled = false;
   if ("mediaSession" in navigator) for (const [k, f] of Object.entries({

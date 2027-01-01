@@ -145,6 +145,18 @@ const T = {
     await p.reload(); await p.waitForSelector("#list button"); await p.click("#remind"); assert.equal(await p.inputValue("#remindName"), "Akhila");
     await p.click("[data-view=krishna]"); await p.waitForFunction(() => document.querySelector("#nameText").textContent === "Hey Akhila"); return p;
   },
+  async "the next day brings the next sloka, even half heard"() {
+    const p = await open(); await p.clock.install({ time: new Date(2027, 0, 1, 9) }); await p.evaluate(() => localStorage.clear()); await p.reload(); await p.waitForSelector("#list button"); await p.clock.resume();
+    await p.click("#play"); await playing(p); await p.click("#play");
+    for (const d of [2, 3]) { await p.clock.setSystemTime(new Date(2027, 0, d, 9)); await p.reload(); await p.waitForSelector("#list button"); assert.match(await p.textContent("#where"), new RegExp(`శ్లోకం ${d}$`)); }
+    await p.click("#play"); await playing(p); assert.equal(await src(p), "01/03s.mp3"); return p;
+  },
+  async "inside another site: sloka by date, typing box opens at once"() {
+    const p = await open(); await p.clock.install({ time: new Date(2027, 0, 1, 9) }); await p.evaluate(u => { document.body.innerHTML = `<iframe src="${u}" style="width:400px;height:800px"></iframe>`; }, url);
+    const f = p.frameLocator("iframe"); await f.locator("#list button").first().waitFor(); assert.match(await f.locator("#where").textContent(), /శ్లోకం 2$/);
+    await f.locator("[data-view=krishna]").click(); await f.locator("#send:enabled").waitFor(); await f.locator("#mic").click(); assert.match(await f.locator("#micText").textContent(), /కీబోర్డ్/);
+    assert.equal(await f.locator("#doubt").evaluate(e => document.activeElement === e), true); return p;
+  },
   async "without a usable mic, keyboard speech is sent by itself"() {
     const p = await open({}, () => { window.SpeechRecognition = undefined; window.webkitSpeechRecognition = class { start() { setTimeout(() => this.onerror?.({ error: "not-allowed" }), 50); setTimeout(() => this.onend?.(), 60); } stop() {} }; });
     await p.click("[data-view=krishna]"); await p.waitForSelector("#send:enabled"); await p.click("#mic"); await p.waitForFunction(() => document.querySelector("#micText").textContent.includes("కీబోర్డ్"));

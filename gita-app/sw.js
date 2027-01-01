@@ -1,4 +1,4 @@
-const SHELL = "gita-shell-4", AUDIO = "gita-audio-1";
+const SHELL = "gita-shell-5", AUDIO = "gita-audio-1";
 const FILES = ["./", "index.html", "app.css", "app.js", "core.js", "ask.js", "krishna.js", "flute.js", "lang.js", "cosmos.js", "online.js", "manifest.webmanifest",
   "data/ch01.json", "data/slokas.json", "data/doubts.json", "data/names.json", "art/krishna.jpg", "art/smile.jpg", "art/arjuna.jpg",
   "fonts/serif-te-600.woff2", "fonts/sans-te-400.woff2", "fonts/sans-te-700.woff2", "fonts/sans-la-400.woff2", "fonts/sans-la-700.woff2",

@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { load, rollDay, finish, doneToday, localDay, matchDoubt, chatLetters, typedInEnglishLetters, wordAt, nameKey, findName, toldName, reminder } from "../core.js";
+import { load, rollDay, byDate, finish, doneToday, localDay, matchDoubt, chatLetters, typedInEnglishLetters, wordAt, nameKey, findName, toldName, reminder } from "../core.js";
 
 const T = 47, fresh = () => load(null, T);
 test("first day starts at sloka 1", () => {
@@ -17,8 +17,14 @@ test("missed days skip nothing", () => {
   const s = finish(rollDay(fresh(), "2027-01-01", T), 0);
   assert.equal(rollDay(s, "2027-01-20", T).today, 1);
 });
-test("unheard sloka waits for tomorrow", () =>
-  assert.equal(rollDay(rollDay(fresh(), "a", T), "b", T).today, 0));
+test("every new day brings the next sloka, even if yesterday's was not finished", () => {
+  let s = rollDay(fresh(), "2027-01-01", T); for (let i = 1; i < 50; i++) { s = load(JSON.stringify(rollDay(s, localDay(new Date(2027, 0, 1 + i)), T)), T); assert.equal(s.today, i % T); }
+  s = rollDay(fresh(), "2027-01-02", T); assert.equal(rollDay(s, "2027-01-01", T).today, 0); // clock moved back
+});
+test("where nothing can be saved, the date picks the sloka", () => {
+  assert.deepEqual(["2026-12-31", "2027-01-01", "2027-01-02", "2027-02-15", "2027-02-16"].map(d => byDate(fresh(), d, T).today), [0, 1, 2, 46, 0]);
+  const s = finish(byDate(fresh(), "2027-01-01", T), 1); assert.ok(doneToday(byDate(s, "2027-01-01", T)));
+});
 test("browsing elsewhere does not move the daily place", () => {
   const s = rollDay(fresh(), "a", T);
   assert.equal(finish(s, 20), s);

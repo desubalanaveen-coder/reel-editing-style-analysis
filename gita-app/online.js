@@ -17,6 +17,8 @@ const SHAPE = { type: "OBJECT", required: ["heard", "answer", "refs", "mood", "d
 
 let key = "", models = null, past = [];
 try { key = localStorage.getItem(KEY) ?? ""; } catch { /* private mode */ }
+/** Where a free key is made. */
+export const KEY_PAGE = "https://aistudio.google.com/apikey";
 export const hasKey = () => !!key;
 export const usable = () => !!key && navigator.onLine !== false;
 

@@ -54,7 +54,7 @@ test("only the online answers can reach outside the phone", () => {
     assert.doesNotMatch(readFileSync(root + f, "utf8"), /https?:\/\/|claude\.|sendBeacon|WebSocket|XMLHttp/i, f);
 });
 test("online answers go to one service, with the key out of the address", async () => {
-  const s = readFileSync(root + "online.js", "utf8"); assert.deepEqual(s.match(/https?:\/\/[^/"]+/g), ["https://generativelanguage.googleapis.com"]); assert.doesNotMatch(s, /[?&]key=/);
+  const s = readFileSync(root + "online.js", "utf8"); assert.deepEqual(s.match(/https?:\/\/[^/"]+/g), ["https://generativelanguage.googleapis.com", "https://aistudio.google.com"]); assert.doesNotMatch(s, /[?&]key=/);
   const { pick, clean, lipsOf } = await import("../online.js"), m = n => ({ name: "models/" + n, supportedGenerationMethods: ["generateContent"] });
   assert.deepEqual(pick(["gemini-2.5-flash", "gemini-3.8-flash", "gemini-3.8-flash-lite", "gemini-2.5-flash-preview-tts", "gemini-3.8-flash-tts", "gemini-3.8-flash-image"].map(m)), { text: ["gemini-3.8-flash", "gemini-2.5-flash"], voice: ["gemini-3.8-flash-tts", "gemini-2.5-flash-preview-tts"] });
   assert.throws(() => clean({ answer: "" }, {})); assert.throws(() => clean({ answer: "only English" }, {})); assert.throws(() => clean(null, {}));

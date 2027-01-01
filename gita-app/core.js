@@ -16,11 +16,17 @@ export function load(raw, total) {
   };
 }
 
-/** A new date moves on to the first unheard sloka. After the last one, begin again. */
+/** Every new date brings the next sloka, heard or not. Days the app was not opened skip nothing. After the last one, begin again. */
 export function rollDay(s, day, total) {
   if (s.day === day) return s;
-  const next = s.next >= total ? 0 : s.next;
+  if (day < s.day) return { ...s, day }; // the clock went back, as when travelling
+  const next = s.day ? (s.today + 1) % total : s.next >= total ? 0 : s.next;
   return { ...s, day, next, today: next };
+}
+/** Where the phone may forget what was saved, the date alone decides: sloka 1 on `first`, then one more each day. */
+export function byDate(s, day, total, first = "2026-12-31") {
+  const n = Math.round((Date.parse(day) - Date.parse(first)) / 864e5), today = ((n % total) + total) % total;
+  return s.day === day && s.today === today ? s : { ...s, day, today, next: today };
 }
 
 export const finish = (s, i) => (i === s.next ? { ...s, next: i + 1 } : s);

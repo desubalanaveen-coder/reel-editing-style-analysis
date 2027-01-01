@@ -90,3 +90,4 @@ h3{margin:20px 0 0;font-size:15px;line-height:1.5;color:var(--gold)}
 #nameBox::placeholder,#keyBox::placeholder,#remindName::placeholder{color:var(--soft);opacity:1}#nameBox:focus-visible,#keyBox:focus-visible,#remindName:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 #nameForm button,#keyForm button,#remindForm button{background:var(--gold);color:#26140a;font-weight:700}#nameNote:empty,#keyNote:empty,#remindNote:empty{display:none}
 #keyForm .note{grid-column:1/-1;margin:0}#key{margin-top:22px}
+#getKey{grid-column:1/-1;color:var(--gold);font-weight:700;padding:10px 16px}

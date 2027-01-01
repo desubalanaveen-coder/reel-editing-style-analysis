@@ -122,9 +122,11 @@ function ask(q, known) {
   if (!known && !told && reply?.id !== "crisis" && online.usable()) return think(box, { text: q }, reply);
   finish(box, reply);
 }
+const openKey = () => { $("keyForm").hidden = false; $("key").scrollIntoView({ block: "start", behavior: "smooth" }); };
 function finish(box, reply) {
   if (!reply) { reply = byId("other"); all = true; topics(); }
   showReply(box, reply);
+  if (reply.id === "other" && !online.hasKey() && self === top) box.append(button(tr("ఏ ప్రశ్నకైనా సమాధానం కావాలా? ఇంటర్నెట్ సమాధానాలు ఆన్ చేయండి"), openKey));
 }
 
 /** A new answer from the internet. If that fails, the recorded one. */
@@ -157,7 +159,7 @@ const keyLook = text => { $("key").hidden = self !== top; /* shown inside anothe
 
 /* Speaking a doubt. The best way differs by phone, so try in this order:
    a recording for the online answer (if there is a key), the phone's own speech recognition, then the keyboard's mic. */
-let keyboardOnly = false;
+let keyboardOnly = self !== top; // another site around the app blocks the mic
 const SILENCE = "data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQAAAAA=";
 const Recognition = self.SpeechRecognition ?? self.webkitSpeechRecognition;
 
@@ -180,7 +182,7 @@ function hear() {
   const heard = (text, wait) => { if (!mine()) return; $("doubt").value = text; clearTimeout(h.timer); if (text.trim()) h.timer = setTimeout(() => mine() && hush(true), wait); };
   const keyboard = () => {
     if (!mine()) return;
-    keyboardOnly = true; micLook(true, "కీబోర్డ్ మైక్ నొక్కి మాట్లాడండి");
+    keyboardOnly = true; micLook(true, "కింది పెట్టెను నొక్కి, కీబోర్డ్ మైక్‌తో మాట్లాడండి");
     const typed = () => heard($("doubt").value, 2500);
     $("doubt").addEventListener("input", typed); h.stop = () => $("doubt").removeEventListener("input", typed);
     $("doubt").focus();
@@ -200,7 +202,7 @@ function hear() {
   if (keyboardOnly || !Recognition || navigator.onLine === false) return keyboard();
   const r = new Recognition(); r.lang = "te-IN"; r.interimResults = true; r.continuous = false;
   // Some phones and in-app browsers start listening and then never say anything back.
-  h.guard = setTimeout(() => { if (mine() && !$("doubt").value.trim()) { h.stop(); keyboard(); } }, 9000);
+  h.guard = setTimeout(() => { if (mine() && !$("doubt").value.trim()) { h.stop(); keyboard(); } }, 7000);
   h.stop = () => { clearTimeout(h.guard); r.onresult = r.onerror = r.onend = null; try { r.stop(); } catch { /* already stopped */ } };
   r.onresult = e => { const all = [...e.results]; heard(all.map(x => x[0].transcript).join(" ").trim(), all.at(-1).isFinal ? 700 : 3000); };
   r.onerror = e => { if (mine() && !["no-speech", "aborted"].includes(e.error)) { h.stop(); keyboard(); } };
@@ -225,6 +227,7 @@ export function startAsk(pause) {
     nameLook(); nameClip(called().clip).catch(() => {});
     $("name").onclick = () => { $("nameForm").hidden = !$("nameForm").hidden; $("nameBox").value = myName; if (!$("nameForm").hidden) $("nameBox").focus(); };
     $("key").onclick = () => { $("keyForm").hidden = !$("keyForm").hidden; if (!$("keyForm").hidden) $("keyBox").focus(); };
+    $("getKey").href = online.KEY_PAGE;
     $("keyForm").onsubmit = async e => {
       e.preventDefault(); $("keyBox").blur(); keyLook("చూస్తున్నాం…");
       const r = await online.setKey($("keyBox").value);
